@@ -141,6 +141,16 @@ export interface MultiplayerConnection {
    */
   sealGroup?(): Promise<void>;
 
+  /**
+   * Optional. How far the backend's clock is ahead of this computer's `Date.now()`, in ms
+   * (negative when it is behind). The API adds it to `Date.now()` so that
+   * `jsPsych.multiplayer.now()` reads the same time for every participant. Return a finite number
+   * from the moment connect() resolves; the API calls it whenever now() is called, so keep the
+   * value cached and update it when the backend re-estimates it. Omit the method when the backend
+   * can't report its time.
+   */
+  serverTimeOffset?(): number;
+
   /** Close the channel cleanly. The API calls it once, and doesn't use the connection afterward. */
   disconnect(): Promise<void>;
 }

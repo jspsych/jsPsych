@@ -135,6 +135,14 @@ export class MultiplayerAPI {
     return this.session?.status ?? null;
   }
 
+  /**
+   * True when now() reads the backend's clock, so it agrees across the group. False until
+   * connect() resolves, and when the adapter can't report the backend's time.
+   */
+  get clockSynced(): boolean {
+    return this.session?.clockSynced ?? false;
+  }
+
   /** The session to read from: the latest one, even if it has closed. */
   private readable(): MultiplayerSession {
     if (!this.session) {
@@ -346,6 +354,15 @@ export class MultiplayerAPI {
       participants: options.participants,
       trialBound: scope !== null,
     });
+  }
+
+  /**
+   * The current time on the group's shared clock, in ms since 1970, like Date.now(). When
+   * `clockSynced` is true, every participant reads the same time at the same moment, to within
+   * the backend's estimate; otherwise it is this computer's own clock. It never goes backwards.
+   */
+  now(): number {
+    return this.readable().now();
   }
 
   /**

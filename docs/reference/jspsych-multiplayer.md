@@ -217,6 +217,23 @@ A value depends only on the key, the method, and the session's seed. It doesn't 
 - **Every participant must use the same key.** If one participant asks for `"offer"` and another for `"offer-1"`, they get different values.
 - **The seed is the session ID** that the adapter reports, so each group gets different values. To get the same values in every session, for example to reproduce a study exactly, pass the same `randomSeed` to `connect()` for every participant.
 
+### Shared clock
+
+`now()` returns the time on a clock that the whole group shares, in milliseconds since 1970, like `Date.now()`. Use it for anything that runs on a schedule the group must agree on, such as a deadline, a countdown, or a stimulus that moves over time.
+
+`Date.now()` reads each participant's own computer clock, and those clocks can differ by seconds. A start time that one participant writes then means a different moment to another. `now()` corrects for this with the backend's clock, so a time written by one participant means the same moment to everyone:
+
+```javascript
+// One participant writes the start time; everyone computes the same elapsed time from it
+const elapsed = jsPsych.multiplayer.now() - startTime;
+const position = path.at(elapsed);
+```
+
+- **It depends on the backend.** `clockSynced` is `true` when the adapter reports the backend's time. When it is `false`, `now()` is this computer's own clock, and participants' times can disagree. Check the adapter's documentation.
+- **It is as accurate as the backend's estimate,** typically within tens of milliseconds, and messages between participants still take time to arrive. Plan for a small difference, not none.
+- **It never goes backwards.** If the backend corrects its estimate downward, `now()` holds still until it catches up, so durations computed from it are never negative.
+- **Compute from time, not from counting.** Work out where things are from `now()` each time you draw, rather than counting timer ticks or animation frames. Browsers delay timers and pause animation in background tabs, so counts drift apart between participants.
+
 ### Errors
 
 When a multiplayer operation fails, it throws or rejects with a `MultiplayerError`. Its `name` is `"MultiplayerError"`, and its `code` says why:
@@ -289,6 +306,14 @@ jsPsych.multiplayer.restarted
 ```
 
 `true` when this participant reloaded or reopened the study after joining the group: their experiment started over, the group has moved on, and the other participants count them as having left. `false` otherwise. See [Reconnecting and reloading](#reconnecting-and-reloading). Read-only.
+
+### clockSynced
+
+```javascript
+jsPsych.multiplayer.clockSynced
+```
+
+`true` when [`now()`](#now) reads the backend's clock, so it agrees across the group. `false` until `connect()` resolves, and when the adapter can't report the backend's time; `now()` then reads this computer's own clock. See [Shared clock](#shared-clock). Read-only.
 
 ---
 
@@ -717,6 +742,36 @@ try {
     // End the trial and record that the partner left
   }
 }
+```
+
+---
+
+### now
+
+```javascript
+jsPsych.multiplayer.now()
+```
+
+#### Parameters
+
+None.
+
+#### Return value
+
+The current time on the group's shared clock, in milliseconds since 1970.
+
+#### Description
+
+The shared counterpart of `Date.now()`. When [`clockSynced`](#clocksynced) is `true`, every participant reads the same time at the same moment, to within the backend's estimate. It never goes backwards. See [Shared clock](#shared-clock). Throws a `not_connected` error before `connect()` resolves; after the session closes, it keeps using the last offset the backend reported.
+
+#### Example
+
+```javascript
+// When the round started, recorded once in the session scope
+await jsPsych.multiplayer.update({ roundStart: jsPsych.multiplayer.now() }, { scope: "session" });
+
+// Later, on any participant's computer
+const remaining = 60000 - (jsPsych.multiplayer.now() - roundStart);
 ```
 
 ---

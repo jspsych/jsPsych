@@ -75,6 +75,9 @@ class MockHub {
   /** Everyone who has joined, as a backend that forms groups tracks them. */
   members = new Set<string>();
 
+  /** Set to make connections report the backend's time: its offset from Date.now(), in ms. */
+  clockOffset: number | null = null;
+
   /** Tell every open connection that something changed. */
   broadcast() {
     for (const connection of [...this.connections]) {
@@ -92,6 +95,7 @@ class MockConnection implements MultiplayerConnection {
 
   group?: () => GroupState;
   sealGroup?: () => Promise<void>;
+  serverTimeOffset?: () => number;
 
   /** Replace to control when and how pushes settle. */
   pushImpl: (data: Record<string, unknown>) => Promise<void> = async (data) => this.write(data);
@@ -102,6 +106,9 @@ class MockConnection implements MultiplayerConnection {
     readonly options: AdapterConnectOptions
   ) {
     this.sessionId = hub.sessionId;
+    if (hub.clockOffset !== null) {
+      this.serverTimeOffset = () => hub.clockOffset!;
+    }
     const { groups } = hub;
     if (groups) {
       this.group = () => ({ size: groups.size, members: [...hub.members], sealed: groups.sealed });
@@ -1332,6 +1339,88 @@ describe("session ID", () => {
 
   test("connect() rejects a randomSeed that isn't a string", async () => {
     await expect(join("p1", { randomSeed: 7 as unknown as string })).rejects.toThrow("randomSeed");
+  });
+});
+
+describe("shared clock", () => {
+  beforeEach(() => {
+    jest.useFakeTimers();
+    jest.setSystemTime(1_000_000);
+  });
+
+  test("now() rejects before connecting, and clockSynced is false", () => {
+    const api = new MultiplayerAPI();
+    expect(api.clockSynced).toBe(false);
+    expect(() => api.now()).toThrow(expect.objectContaining(code("not_connected")));
+  });
+
+  test("without a server time, now() is this computer's clock", async () => {
+    const { api } = await join("p1");
+    expect(api.clockSynced).toBe(false);
+    expect(api.now()).toBe(1_000_000);
+    jest.advanceTimersByTime(250);
+    expect(api.now()).toBe(1_000_250);
+  });
+
+  test("with a server time, now() adds the backend's offset", async () => {
+    hub.clockOffset = -3000;
+    const { api } = await join("p1");
+    expect(api.clockSynced).toBe(true);
+    expect(api.now()).toBe(997_000);
+  });
+
+  test("now() follows the adapter's re-estimates", async () => {
+    hub.clockOffset = 500;
+    const { api } = await join("p1");
+    hub.clockOffset = 800;
+    expect(api.now()).toBe(1_000_800);
+  });
+
+  test("now() holds still rather than going backwards", async () => {
+    hub.clockOffset = 500;
+    const { api } = await join("p1");
+    expect(api.now()).toBe(1_000_500);
+    hub.clockOffset = 300;
+    expect(api.now()).toBe(1_000_500);
+    jest.advanceTimersByTime(150);
+    expect(api.now()).toBe(1_000_500);
+    jest.advanceTimersByTime(100);
+    expect(api.now()).toBe(1_000_550);
+  });
+
+  test("a bad later offset keeps the last good one", async () => {
+    hub.clockOffset = 500;
+    const { api, connection } = await join("p1");
+    const error = jest.spyOn(console, "error").mockImplementation(() => {});
+    hub.clockOffset = NaN;
+    expect(api.now()).toBe(1_000_500);
+    connection.serverTimeOffset = () => {
+      throw new Error("boom");
+    };
+    jest.advanceTimersByTime(100);
+    expect(api.now()).toBe(1_000_600);
+    expect(error).toHaveBeenCalledTimes(1);
+  });
+
+  test.each([NaN, Infinity, "5" as unknown as number])(
+    "connect() rejects and disconnects when the first offset is %p",
+    async (offset) => {
+      hub.clockOffset = offset;
+      const api = new MultiplayerAPI();
+      const adapter = new MockAdapter(hub, "p1");
+      await expect(api.connect(adapter)).rejects.toThrow("serverTimeOffset");
+      expect(adapter.connection.disconnectCalls).toBe(1);
+    }
+  );
+
+  test("after disconnecting, now() keeps the last offset without asking the adapter", async () => {
+    hub.clockOffset = 500;
+    const { api, connection } = await join("p1");
+    await api.disconnect();
+    const asked = jest.spyOn(connection, "serverTimeOffset");
+    expect(api.clockSynced).toBe(true);
+    expect(api.now()).toBe(1_000_500);
+    expect(asked).not.toHaveBeenCalled();
   });
 });
 

@@ -250,6 +250,15 @@ export class MultiplayerSession {
   /** Seeded with `options.randomSeed`, or else the session ID. */
   private readonly rng: SharedRandom;
 
+  /** True when the adapter reports the backend's time, so now() agrees across the group. */
+  readonly clockSynced: boolean;
+
+  /** The backend's clock minus this computer's, in ms, as last reported; 0 when unsynced. */
+  private clockOffset = 0;
+
+  /** The latest time now() has returned, so it never goes backwards. */
+  private lastNow = -Infinity;
+
   private currentStatus: ConnectionStatus = "connected";
 
   /** Why the session closed; pending and later waits reject with it. */
@@ -425,6 +434,20 @@ export class MultiplayerSession {
       throw new TypeError("MultiplayerAPI: randomSeed must be a string.");
     }
     this.rng = new SharedRandom(randomSeed ?? this.sessionId);
+    if (connection.serverTimeOffset !== undefined) {
+      if (typeof connection.serverTimeOffset !== "function") {
+        throw new TypeError("MultiplayerAPI: the connection's serverTimeOffset must be a method.");
+      }
+      const offset = connection.serverTimeOffset();
+      if (!Number.isFinite(offset)) {
+        throw new TypeError(
+          "MultiplayerAPI: the connection's serverTimeOffset() must return a finite number of " +
+            "milliseconds once connect() resolves."
+        );
+      }
+      this.clockOffset = offset;
+    }
+    this.clockSynced = connection.serverTimeOffset !== undefined;
     // An earlier session from this page means the group may have seen this participant go
     this.hasBeenAway = identity.epoch > 0;
     this.dropoutTimeout =
@@ -511,6 +534,29 @@ export class MultiplayerSession {
   }
 
   // ---------------------------------------------------------- randomness
+
+  /**
+   * The time on the group's shared clock, in ms since 1970. Uses the backend's time when the
+   * adapter reports it, and this computer's clock otherwise. Never goes backwards: if the
+   * backend's estimate moves back, the time holds still until it catches up.
+   */
+  now(): number {
+    if (this.clockSynced && !this.isClosed) {
+      // A closed session keeps the last offset, since the connection isn't used after closing
+      let offset: number;
+      try {
+        offset = this.connection.serverTimeOffset!();
+      } catch (e) {
+        console.error("MultiplayerAPI: the adapter's serverTimeOffset() threw", e);
+        offset = NaN;
+      }
+      if (Number.isFinite(offset)) {
+        this.clockOffset = offset;
+      }
+    }
+    this.lastNow = Math.max(this.lastNow, Date.now() + this.clockOffset);
+    return this.lastNow;
+  }
 
   random(key: string): number {
     return this.rng.random(key);

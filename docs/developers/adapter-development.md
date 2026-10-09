@@ -152,6 +152,18 @@ Optional. Ask the backend to stop letting new participants join this group, and 
 
 Leave the method out entirely if your backend can't seal groups; don't include one that throws. `jsPsych.multiplayer.sealGroup()` then rejects with an `unsupported` error.
 
+### serverTimeOffset
+
+```typescript
+serverTimeOffset?(): number
+```
+
+Optional. Return how far the backend's clock is ahead of this computer's `Date.now()`, in milliseconds, synchronously. Return a negative number when it is behind. The module adds the offset to `Date.now()` to give `jsPsych.multiplayer.now()`, a clock every participant agrees on.
+
+Return a finite number from the moment `connect()` resolves; if the backend measures the offset when it connects, wait for the measurement before resolving. The module calls `serverTimeOffset()` every time an experiment calls `now()`, so keep the value cached, and update it when the backend measures it again. Firebase, for example, reports the offset at `.info/serverTimeOffset`.
+
+Leave the method out if your backend can't report its time. `jsPsych.multiplayer.clockSynced` is then `false`, and `now()` reads this computer's clock. An adapter that only connects tabs on one computer can return `0`, since they share a clock.
+
 ### disconnect
 
 ```typescript
@@ -269,6 +281,7 @@ The official adapters for JATOS, Firebase, and local testing are in the [jspsych
 - `sealGroup()` is present only if the backend can seal groups; it resolves only after the backend confirms, and succeeds on a group that's already sealed.
 - The connection calls `onChange()` after every change to data, membership, or the group. Calls before `connect()` resolves are fine.
 - The connection calls `onStatus()` when its own connection drops, recovers, or closes for good, and `onResumed()` when others may have seen it drop out without it noticing.
+- `serverTimeOffset()`, if present, returns a finite number from the moment `connect()` resolves, from a cached value.
 - `push()` resolves only after the backend confirms the write, rejects promptly when it fails, and doesn't retry for long on its own.
 - Where the backend allows it, a participant can write only their own payload.
 - The adapter has no connect or reconnect timeouts of its own; the module's `signal` and `disconnect()` handle them.
