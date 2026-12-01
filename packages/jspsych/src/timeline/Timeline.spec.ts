@@ -937,6 +937,98 @@ describe("Timeline", () => {
       await timeline.run();
       expect(timeline.getNaiveProgress()).toEqual(1);
     });
+
+    it("counts timelines skipped by their `conditional_function` as completed", async () => {
+      TestPlugin.setManualFinishTrialMode();
+      const timeline = createTimeline([
+        { type: TestPlugin },
+        {
+          timeline: [{ type: TestPlugin }, { type: TestPlugin }],
+          conditional_function: () => false,
+        },
+        { type: TestPlugin },
+      ]);
+
+      const runPromise = timeline.run();
+      await TestPlugin.finishTrial();
+      expect(timeline.getNaiveProgress()).toEqual(0.75);
+
+      await TestPlugin.finishTrial();
+      expect(timeline.getNaiveProgress()).toEqual(1);
+      await runPromise;
+    });
+
+    it("does not advance beyond a looping timeline's share of the progress", async () => {
+      TestPlugin.setManualFinishTrialMode();
+      const timeline = createTimeline([
+        { type: TestPlugin },
+        {
+          timeline: [{ type: TestPlugin }, { type: TestPlugin }],
+          loop_function: jest.fn().mockReturnValue(false).mockReturnValueOnce(true),
+        },
+        { type: TestPlugin },
+      ]);
+
+      const runPromise = timeline.run();
+      const progressAfterEachTrial: number[] = [];
+      for (let i = 0; i < 6; i++) {
+        await TestPlugin.finishTrial();
+        progressAfterEachTrial.push(timeline.getNaiveProgress());
+      }
+      await runPromise;
+
+      expect(progressAfterEachTrial).toEqual([0.25, 0.5, 0.75, 0.75, 0.75, 1]);
+    });
+
+    it("does not let extra loop iterations take up the progress of later repetitions", async () => {
+      TestPlugin.setManualFinishTrialMode();
+      const timeline = createTimeline([
+        { type: TestPlugin },
+        {
+          timeline: [{ type: TestPlugin }],
+          repetitions: 2,
+          loop_function: jest.fn().mockReturnValue(false).mockReturnValueOnce(true),
+        },
+      ]);
+
+      const runPromise = timeline.run();
+      const progressAfterEachTrial: number[] = [];
+      for (let i = 0; i < 4; i++) {
+        await TestPlugin.finishTrial();
+        progressAfterEachTrial.push(timeline.getNaiveProgress());
+      }
+      await runPromise;
+
+      expect(progressAfterEachTrial).toEqual([1 / 3, 2 / 3, 2 / 3, 1]);
+    });
+
+    it("does not count extra loop iterations when sampling runs fewer trials than estimated", async () => {
+      TestPlugin.setManualFinishTrialMode();
+      const timeline = createTimeline([
+        { type: TestPlugin },
+        {
+          timeline: [{ type: TestPlugin }],
+          timeline_variables: [{}, {}],
+          sample: { type: "custom", fn: () => [0] },
+          loop_function: jest
+            .fn()
+            .mockReturnValue(false)
+            .mockReturnValueOnce(true)
+            .mockReturnValueOnce(true),
+        },
+        { type: TestPlugin },
+      ]);
+
+      const runPromise = timeline.run();
+      const progressAfterEachTrial: number[] = [];
+      for (let i = 0; i < 5; i++) {
+        await TestPlugin.finishTrial();
+        progressAfterEachTrial.push(timeline.getNaiveProgress());
+      }
+      await runPromise;
+
+      expect(progressAfterEachTrial).toEqual([0.25, 0.5, 0.5, 0.75, 1]);
+    });
   });
 
   describe("getNaiveTrialCount()", () => {

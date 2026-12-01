@@ -59,6 +59,76 @@ describe("automatic progress bar", () => {
     expect(progressbarElement.style.width).toEqual("100%");
   });
 
+  test("progress bar reaches 100% when the experiment ends with a skipped timeline", async () => {
+    const trial = {
+      type: htmlKeyboardResponse,
+      stimulus: "foo",
+    };
+
+    const { jsPsych, expectFinished } = await startTimeline(
+      [trial, { timeline: [trial], conditional_function: () => false }],
+      { show_progress_bar: true }
+    );
+
+    const progressbarElement = jsPsych
+      .getDisplayContainerElement()
+      .querySelector<HTMLElement>("#jspsych-progressbar-inner");
+
+    await pressKey("a");
+    await expectFinished();
+    expect(progressbarElement.style.width).toEqual("100%");
+  });
+
+  test("progress bar counts a skipped timeline before the next trial", async () => {
+    const trial = {
+      type: htmlKeyboardResponse,
+      stimulus: "foo",
+    };
+
+    const { jsPsych } = await startTimeline(
+      [trial, { timeline: [trial, trial], conditional_function: () => false }, trial],
+      { show_progress_bar: true }
+    );
+
+    const progressbarElement = jsPsych
+      .getDisplayContainerElement()
+      .querySelector<HTMLElement>("#jspsych-progressbar-inner");
+
+    await pressKey("a");
+    expect(progressbarElement.style.width).toEqual("75%");
+    await pressKey("a");
+    expect(progressbarElement.style.width).toEqual("100%");
+  });
+
+  test("progress bar keeps a value that is set in on_trial_start", async () => {
+    const jsPsych = initJsPsych({
+      show_progress_bar: true,
+      on_trial_start: () => {
+        jsPsych.progressBar.progress = 0.5;
+      },
+    });
+    await startTimeline([{ type: htmlKeyboardResponse, stimulus: "foo" }], jsPsych);
+
+    expect(
+      jsPsych.getDisplayContainerElement().querySelector<HTMLElement>("#jspsych-progressbar-inner")
+        .style.width
+    ).toEqual("50%");
+    await pressKey("a");
+  });
+
+  test("progress bar works with an experiment that runs no trials", async () => {
+    const { jsPsych, expectFinished } = await startTimeline(
+      [{ timeline: [], conditional_function: () => false }],
+      { show_progress_bar: true }
+    );
+
+    await expectFinished();
+    expect(
+      jsPsych.getDisplayContainerElement().querySelector<HTMLElement>("#jspsych-progressbar-inner")
+        .style.width
+    ).toEqual("100%");
+  });
+
   test("progress bar does not automatically update when auto_update_progress_bar is false", async () => {
     const trial = {
       type: htmlKeyboardResponse,
