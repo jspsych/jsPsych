@@ -187,7 +187,8 @@ class HtmlVideoResponsePlugin implements JsPsychPlugin<Info> {
       this.video_url = URL.createObjectURL(data);
       const reader = new FileReader();
       reader.addEventListener("load", () => {
-        const base64 = (reader.result as string).split(",")[1];
+        // Split on the base64 marker, as the MIME type can contain commas (e.g. video/webm;codecs=vp9,opus).
+        const base64 = (reader.result as string).split(";base64,")[1];
         this.response = base64;
         this.load_resolver();
       });
