@@ -7,7 +7,7 @@ const preloadParameterTypes = <const>[
   ParameterType.IMAGE,
   ParameterType.VIDEO,
 ];
-type PreloadType = typeof preloadParameterTypes[number];
+type PreloadType = (typeof preloadParameterTypes)[number];
 
 export class MediaAPI {
   constructor(public useWebaudio: boolean) {
@@ -284,11 +284,12 @@ export class MediaAPI {
   private camera_recorder: MediaRecorder = null;
 
   initializeCameraRecorder(stream: MediaStream, opts?: MediaRecorderOptions) {
-    let mimeType = this.getCompatibleMimeType() || "video/webm";
+    const mimeType = opts?.mimeType ?? this.getCompatibleMimeType() ?? "video/webm";
+
     const recorderOptions: MediaRecorderOptions = {
       ...opts,
-      mimeType
-    }
+      mimeType,
+    };
 
     this.camera_stream = stream;
     const recorder = new MediaRecorder(stream, recorderOptions);
@@ -307,7 +308,7 @@ export class MediaAPI {
       // safari
       "video/mp4;codecs=h264,aac",
       "video/mp4;codecs=hevc,aac",
-    ]
+    ];
     for (const mimeType of types) {
       if (MediaRecorder.isTypeSupported(mimeType)) {
         return mimeType;
