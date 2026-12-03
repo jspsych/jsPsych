@@ -4,6 +4,11 @@ describe("initializeCameraRecorder()", () => {
   it("uses the mimeType provided by the user", () => {
     const mediaRecorderMock = jest.fn();
 
+    Object.defineProperty(mediaRecorderMock, "isTypeSupported", {
+      configurable: true,
+      value: jest.fn().mockReturnValue(true),
+    });
+
     Object.defineProperty(global, "MediaRecorder", {
       configurable: true,
       writable: true,
