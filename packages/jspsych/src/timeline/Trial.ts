@@ -62,6 +62,8 @@ export class Trial extends TimelineNode {
 
   public async run() {
     this.status = TimelineNodeStatus.RUNNING;
+    // Before processParameters(), so parameter functions see the trial's multiplayer scope
+    this.dependencies.onTrialPreparing(this);
     this.processParameters();
 
     this.onStart();
@@ -272,6 +274,30 @@ export class Trial extends TimelineNode {
     await Promise.resolve(this.runParameterCallback("on_finish", this.getResult()));
 
     this.dependencies.onTrialFinished(this);
+  }
+
+  /**
+   * The name of this trial's part of the multiplayer shared data: the `multiplayer_scope`
+   * parameter, or else the trial's position in the timeline. Each timeline counts every child
+   * it runs, across repetitions and loops, so the position is the same for every participant
+   * running the same timeline, even when a conditional timeline runs for some and not others.
+   */
+  public getMultiplayerScope(): string {
+    const named = this.getParameterValue("multiplayer_scope");
+    if (named !== undefined && named !== null) {
+      // Numbers are allowed so a timeline variable like `round: 1` works directly
+      if ((typeof named !== "string" && typeof named !== "number") || named === "") {
+        throw new TypeError("multiplayer_scope must be a non-empty string or a number.");
+      }
+      return String(named);
+    }
+    const path: number[] = [];
+    let node: TimelineNode = this;
+    while (node.parent) {
+      path.unshift(node.parent.children.indexOf(node));
+      node = node.parent;
+    }
+    return `#${path.join(".")}`;
   }
 
   public evaluateTimelineVariable(variable: TimelineVariable) {

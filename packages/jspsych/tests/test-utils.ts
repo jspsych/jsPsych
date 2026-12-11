@@ -13,6 +13,7 @@ export class TimelineNodeDependenciesMock implements TimelineNodeDependencies {
   private jsPsych = new JsPsych(); // So we have something for plugins in `instantiatePlugin`
   private displayElement = document.createElement("div");
 
+  onTrialPreparing = jest.fn();
   onTrialStart = jest.fn();
   onTrialResultAvailable = jest.fn();
   onTrialFinished = jest.fn();
