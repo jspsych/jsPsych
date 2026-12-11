@@ -2,16 +2,98 @@ import {
   factorial,
   randomID,
   randomInt,
+  randomWords,
   repeat,
+  sampleBernoulli,
+  sampleExGaussian,
+  sampleExponential,
+  sampleNormal,
+  sampleWithReplacement,
+  sampleWithoutReplacement,
   setSeed,
   shuffle,
   shuffleAlternateGroups,
   shuffleNoRepeats,
 } from "../../src/modules/randomization";
 
+const nativeRandom = Math.random;
+
+/** The largest number that Math.random() can return */
+const LARGEST_RANDOM = 1 - 2 ** -53;
+
 afterEach(() => {
   jest.restoreAllMocks();
+  Math.random = nativeRandom;
 });
+
+/** Every order of `items` in which no two neighbors conflict, with identical orders listed once. */
+function allOrders(items: string[], conflict: (a: string, b: string) => boolean = () => false) {
+  const orders = new Set<string>();
+  const extend = (order: string[], rest: string[]) => {
+    if (rest.length === 0) orders.add(order.join(" "));
+    rest.forEach((item, i) => {
+      if (order.length === 0 || !conflict(order[order.length - 1], item)) {
+        extend([...order, item], [...rest.slice(0, i), ...rest.slice(i + 1)]);
+      }
+    });
+  };
+  extend([], items);
+  return [...orders];
+}
+
+/**
+ * Checks that `sample` returns only the expected outcomes, with the expected probabilities. Uses a
+ * seed, so that the result is always the same, and a chi-square test with a critical value that a
+ * correct implementation exceeds for about one in 10,000 seeds.
+ */
+function expectDistribution(
+  sample: () => string,
+  expected: Record<string, number> | string[],
+  n = 20000
+) {
+  const probabilities = Array.isArray(expected)
+    ? Object.fromEntries(expected.map((outcome) => [outcome, 1 / expected.length]))
+    : expected;
+  const outcomes = Object.keys(probabilities);
+  const counts: Record<string, number> = Object.fromEntries(outcomes.map((o) => [o, 0]));
+
+  setSeed("jspsych");
+  for (let i = 0; i < n; i++) {
+    counts[sample()]++;
+  }
+  expect(Object.keys(counts)).toEqual(outcomes);
+  expect(Object.values(counts).every(Number.isFinite)).toBe(true);
+
+  const chiSquare = outcomes
+    .map((o) => (counts[o] - n * probabilities[o]) ** 2 / (n * probabilities[o]))
+    .reduce((a, b) => a + b);
+  const df = outcomes.length - 1;
+  // Wilson-Hilferty approximation of the chi-square distribution
+  const critical = df * (1 - 2 / (9 * df) + 3.72 * Math.sqrt(2 / (9 * df))) ** 3;
+  expect(chiSquare).toBeLessThan(critical);
+}
+
+/** Checks a continuous distribution with a Kolmogorov-Smirnov test (p < .0001). */
+function expectContinuousDistribution(sample: () => number, cdf: (x: number) => number) {
+  setSeed("jspsych");
+  const n = 20000;
+  const samples = Array.from({ length: n }, sample).sort((a, b) => a - b);
+  const distances = samples.map((x, i) =>
+    Math.max(Math.abs(cdf(x) - i / n), Math.abs(cdf(x) - (i + 1) / n))
+  );
+  expect(Math.max(...distances) * Math.sqrt(n)).toBeLessThan(2.23);
+}
+
+/** The cumulative distribution function of the standard normal distribution */
+function normalCdf(x: number) {
+  // Integrates the density with the trapezoidal rule
+  const steps = 100;
+  const limit = Math.min(Math.abs(x), 8);
+  const density = (t: number) => Math.exp((-t * t) / 2) / Math.sqrt(2 * Math.PI);
+  let area = (density(0) + density(limit)) / 2;
+  for (let i = 1; i < steps; i++) area += density((limit * i) / steps);
+  return 0.5 + Math.sign(x) * ((area * limit) / steps);
+}
 
 describe("shuffle", () => {
   beforeEach(() => {
@@ -33,6 +115,16 @@ describe("shuffle", () => {
   });
 });
 
+describe("shuffle", () => {
+  it("should make all orders equally likely", () => {
+    expectDistribution(() => shuffle(["a", "b", "c", "d"]).join(" "), allOrders([..."abcd"]));
+  });
+
+  it("should throw if the argument is not an array", () => {
+    expect(() => shuffle("abc" as any)).toThrow("must be an array");
+  });
+});
+
 describe("shuffleAlternateGroups", () => {
   test("should shuffle in alternating groups", () => {
     jest.spyOn(Math, "random").mockReturnValue(0.5);
@@ -41,6 +133,42 @@ describe("shuffleAlternateGroups", () => {
       [1, 2, 3],
     ];
     expect(shuffleAlternateGroups(toShuffle)).toEqual(["a", 1, "c", 3, "b", 2]);
+  });
+
+  test("should make all alternating orders equally likely", () => {
+    const orders = ["a b", "b a"].flatMap((ab) =>
+      ["1 2", "2 1"].flatMap((numbers) => {
+        const [a, b] = ab.split(" ");
+        const [x, y] = numbers.split(" ");
+        return [`${a} ${x} ${b} ${y}`, `${x} ${a} ${y} ${b}`];
+      })
+    );
+    expectDistribution(
+      () =>
+        shuffleAlternateGroups(
+          [
+            ["a", "b"],
+            ["1", "2"],
+          ],
+          true
+        ).join(" "),
+      orders
+    );
+  });
+
+  test("should warn and use equally many items of each group if their lengths differ", () => {
+    const warn = jest.spyOn(console, "warn").mockImplementation(() => {});
+    const order = shuffleAlternateGroups([
+      ["a", "b", "c", "d"],
+      [1, 2],
+    ]);
+    expect(order.map((x) => typeof x)).toEqual(["string", "number", "string", "number"]);
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining("different lengths (4, 2)"));
+  });
+
+  test("should throw if the groups are not arrays or there are none", () => {
+    expect(() => shuffleAlternateGroups([])).toThrow("at least one group");
+    expect(() => shuffleAlternateGroups([["a"], "b"] as any)).toThrow("group 1 must be an array");
   });
 });
 
@@ -52,6 +180,14 @@ describe("randomID", () => {
       .mockReturnValueOnce(0.2)
       .mockReturnValueOnce(0.3);
     expect(randomID(3)).toBe("37a");
+  });
+
+  test("should use all digits and lowercase letters", () => {
+    expectDistribution(() => randomID(1), [..."0123456789abcdefghijklmnopqrstuvwxyz"], 50000);
+  });
+
+  test("should throw if the length is not valid", () => {
+    expect(() => randomID(-1)).toThrow("length must be a non-negative integer");
   });
 });
 
@@ -76,6 +212,79 @@ describe("repeat", () => {
     expect(out.filter((x) => x == 1).length).toBe(5);
     expect(out.filter((x) => x == 2).length).toBe(5);
     expect(out.filter((x) => x == 3).length).toBe(5);
+  });
+});
+
+describe("repeat with different kinds of items", () => {
+  test("uses the number of repetitions of each item", () => {
+    expect(repeat(["a", "b", "c"], [1, 0, 2]).sort()).toEqual(["a", "c", "c"]);
+  });
+
+  test("treats a value that is not an array as a single item", () => {
+    expect(repeat("abc", 2)).toEqual(["abc", "abc"]);
+    expect(repeat("abc", [2])).toEqual(["abc", "abc"]);
+    expect(repeat({ a: 1 }, [2])).toEqual([{ a: 1 }, { a: 1 }]);
+  });
+
+  test("keeps items that are arrays, and copies them", () => {
+    const item = ["f", "j"];
+    const out = repeat([item], 2);
+    expect(out).toEqual([
+      ["f", "j"],
+      ["f", "j"],
+    ]);
+    expect(Array.isArray(out[0])).toBe(true);
+    expect(out[0]).not.toBe(item);
+    expect(out[0]).not.toBe(out[1]);
+  });
+
+  test("copies plain objects, but not their contents", () => {
+    const item = { nested: { a: 1 } };
+    const [first, second] = repeat([item], 2);
+    expect(first).toEqual(item);
+    expect(first).not.toBe(item);
+    expect(first).not.toBe(second);
+    expect(first.nested).toBe(item.nested);
+  });
+
+  test("keeps other objects as they are", () => {
+    const items = [new Date(0), new Map([[1, 2]]), document.createElement("div"), null, undefined];
+    const out = repeat(items, 1);
+    expect(out).toHaveLength(5);
+    expect(items.every((item) => out.includes(item))).toBe(true);
+  });
+
+  test("throws if repetitions is not valid", () => {
+    expect(() => repeat([1, 2, 3], [2, 3])).toThrow("there are 3 item(s) and 2 number(s)");
+    expect(() => repeat([1, 2], [2, 3, 4])).toThrow("there are 2 item(s) and 3 number(s)");
+    expect(() => repeat("a", [2, 3])).toThrow("there are 1 item(s) and 2 number(s)");
+    expect(() => repeat([1, 2], undefined)).toThrow("must be a non-negative integer");
+    expect(() => repeat([1, 2], 1.5)).toThrow("must be a non-negative integer, but got 1.5");
+    expect(() => repeat([1, 2], [1, -1])).toThrow("repetitions[1] must be a non-negative integer");
+  });
+});
+
+describe("repeat with unpack", () => {
+  test("keeps the values of each item at the same index", () => {
+    const out = repeat([{ a: 1, b: "1" }, { a: 2 }, { a: 3, b: "3" }], 2, true);
+    expect(out.a).toHaveLength(6);
+    expect(out.b).toEqual(out.a.map((a: number) => (a === 2 ? undefined : String(a))));
+  });
+
+  test("works with properties that have the name of a built-in property", () => {
+    const out = factorial({ constructor: [1, 2] as any }, 1, true);
+    expect(out.constructor.sort()).toEqual([1, 2]);
+  });
+
+  test("throws if the items are not objects", () => {
+    expect(() => repeat([1, 2], 1, true)).toThrow("items must be objects when unpack is true");
+  });
+});
+
+describe("factorial with invalid factors", () => {
+  test("throws if the levels are not an array, or there are none", () => {
+    expect(() => factorial({ a: "go" })).toThrow('the factor "a" must be an array');
+    expect(() => factorial({ a: [1], b: [] })).toThrow('the factor "b" has no levels');
   });
 });
 
@@ -172,7 +381,259 @@ describe("shuffleNoRepeats", function () {
   });
 });
 
+describe("shuffleNoRepeats distribution", () => {
+  const equal = (a: string, b: string) => a === b;
+
+  // `shuffleNoRepeats()` used to get stuck in an infinite loop for many of these
+  test.each(["", "A", "AB", "AAB", "AABB", "AABBC", "AABBCC", "AAAABBC", "AAABBBCC"])(
+    "makes all valid orders of '%s' equally likely",
+    (letters) => {
+      const orders = allOrders([...letters], equal);
+      if (orders.length === 1) {
+        expect(shuffleNoRepeats([...letters]).join(" ")).toBe(orders[0]);
+      } else {
+        expectDistribution(() => shuffleNoRepeats([...letters]).join(" "), orders);
+      }
+    }
+  );
+
+  test("uses equal items equally often in each position", () => {
+    const items = [
+      { type: "A", id: "1" },
+      { type: "A", id: "2" },
+      { type: "B", id: "3" },
+    ];
+    expectDistribution(
+      () =>
+        shuffleNoRepeats(items, (a, b) => a.type === b.type)
+          .map((x) => x.id)
+          .join(" "),
+      ["1 3 2", "2 3 1"]
+    );
+  });
+
+  const shareColorOrWord = (a: string, b: string) => a[0] === b[0] || a[1] === b[1];
+
+  test("makes all valid orders equally likely if equality is not transitive", () => {
+    const stimuli = ["rr", "rg", "rb", "gr", "gg", "gb"];
+    const orders = allOrders(stimuli, shareColorOrWord);
+    expect(orders).toHaveLength(12);
+    expectDistribution(() => shuffleNoRepeats(stimuli, shareColorOrWord).join(" "), orders, 600);
+  });
+
+  test("makes all valid orders equally likely if the test depends on the order", () => {
+    const conflict = (a: string, b: string) => a === b || (a === "A" && b === "B");
+    const orders = allOrders([..."AABBCD"], conflict);
+    expect(orders).toHaveLength(18);
+    expectDistribution(() => shuffleNoRepeats([..."AABBCD"], conflict).join(" "), orders, 600);
+  });
+
+  test.each([
+    ["two items", [..."AB"], 50, equal],
+    ["four items", [..."ABCD"], 50, equal],
+    ["2 x 3 Stroop stimuli", ["rr", "rg", "rb", "gr", "gg", "gb"], 20, shareColorOrWord],
+    [
+      "3 x 3 Stroop stimuli",
+      ["rr", "rg", "rb", "gr", "gg", "gb", "br", "bg", "bb"],
+      4,
+      shareColorOrWord,
+    ],
+  ])("finds a valid order of %s with many repetitions", (_, items, repetitions, test) => {
+    setSeed("jspsych");
+    for (let i = 0; i < 10; i++) {
+      const all = repeat(items, repetitions);
+      const order = shuffleNoRepeats<string>(all, test);
+      expect([...order].sort()).toEqual([...all].sort());
+      expect(order.slice(1).some((item, j) => test(order[j], item))).toBe(false);
+    }
+  });
+
+  test("throws if there is no valid order", () => {
+    expect(() => shuffleNoRepeats(["a", "a"])).toThrow("could not find an order");
+    expect(() => shuffleNoRepeats(["a", "a", "a", "b"])).toThrow("could not find an order");
+    expect(() => shuffleNoRepeats(["rr", "rg", "gr", "gg"], shareColorOrWord)).toThrow(
+      "could not find an order"
+    );
+  });
+
+  test("throws if the arguments are not valid", () => {
+    expect(() => shuffleNoRepeats("ab" as any)).toThrow("must be an array");
+    expect(() => shuffleNoRepeats(["a", "b"], "color" as any)).toThrow("must be a function");
+  });
+});
+
+describe("sampleWithoutReplacement", () => {
+  test("makes all samples equally likely", () => {
+    const samples = allOrders([..."abcd"]).map((order) => order.slice(0, 3));
+    expectDistribution(
+      () => sampleWithoutReplacement([..."abcd"], 2).join(" "),
+      [...new Set(samples)]
+    );
+  });
+
+  test("throws if the size is not valid", () => {
+    expect(() => sampleWithoutReplacement([1, 2], 3)).toThrow("cannot draw 3 items from an array");
+    expect(() => sampleWithoutReplacement([1, 2], -1)).toThrow("size must be a non-negative");
+    expect(() => sampleWithoutReplacement([1, 2], undefined)).toThrow("size must be a non-neg");
+  });
+});
+
+describe("sampleWithReplacement", () => {
+  test("makes all samples equally likely without weights", () => {
+    const pairs = [..."abc"].flatMap((x) => [..."abc"].map((y) => `${x} ${y}`));
+    expectDistribution(() => sampleWithReplacement([..."abc"], 2).join(" "), pairs);
+  });
+
+  test("follows the weights", () => {
+    expectDistribution(() => sampleWithReplacement([..."abc"], 1, [6, 1, 3])[0], {
+      a: 0.6,
+      b: 0.1,
+      c: 0.3,
+    });
+  });
+
+  test("always returns items that can be chosen, even for the most extreme random numbers", () => {
+    for (let n = 1; n <= 100; n++) {
+      const items = Array.from({ length: n }, (_, i) => i);
+      for (const weights of [undefined, items.map(() => 1), items.map(() => 0.1)]) {
+        jest.spyOn(Math, "random").mockReturnValue(LARGEST_RANDOM);
+        expect(sampleWithReplacement(items, 1, weights)).toEqual([n - 1]);
+        jest.spyOn(Math, "random").mockReturnValue(0);
+        expect(sampleWithReplacement(items, 1, weights)).toEqual([0]);
+      }
+    }
+
+    jest.spyOn(Math, "random").mockReturnValue(0);
+    expect(sampleWithReplacement(["never", "a", "never"], 1, [0, 1, 0])).toEqual(["a"]);
+    jest.spyOn(Math, "random").mockReturnValue(LARGEST_RANDOM);
+    expect(sampleWithReplacement(["never", "a", "never"], 1, [0, 1, 0])).toEqual(["a"]);
+  });
+
+  test("throws if the weights are not valid", () => {
+    const sample = (weights: any) => () => sampleWithReplacement(["a", "b"], 1, weights);
+    expect(sample([1, undefined])).toThrow("weights[1] must be a number, but got undefined");
+    expect(sample([1, NaN])).toThrow("weights[1] must be a number");
+    expect(sample(["1", "1"])).toThrow('weights[0] must be a number, but got "1"');
+    expect(sample([2, -1])).toThrow("weights must not be negative");
+    expect(sample([0, 0])).toThrow("must add up to a finite number greater than 0");
+    expect(sample([1])).toThrow("there are 2 item(s) and 1 weight(s)");
+    expect(sample([1, 1, 1])).toThrow("there are 2 item(s) and 3 weight(s)");
+    expect(sample(null)).toThrow("weights must be an array");
+  });
+
+  test("throws if the size is not valid or there are no items", () => {
+    expect(() => sampleWithReplacement([1, 2], undefined)).toThrow("size must be a non-negative");
+    expect(() => sampleWithReplacement([], 1)).toThrow("empty array");
+    expect(sampleWithReplacement([], 0)).toEqual([]);
+  });
+});
+
+describe("sampleBernoulli", () => {
+  test("returns 1 with probability p", () => {
+    expectDistribution(() => String(sampleBernoulli(0.3)), { 0: 0.7, 1: 0.3 });
+  });
+
+  test("never returns 1 if p is 0, and always if p is 1", () => {
+    jest.spyOn(Math, "random").mockReturnValue(0);
+    expect(sampleBernoulli(0)).toBe(0);
+    jest.spyOn(Math, "random").mockReturnValue(LARGEST_RANDOM);
+    expect(sampleBernoulli(1)).toBe(1);
+  });
+
+  test("throws if p is not a probability", () => {
+    expect(() => sampleBernoulli(1.1)).toThrow("p must be from 0 to 1");
+    expect(() => sampleBernoulli(undefined)).toThrow("p must be a number");
+  });
+});
+
+describe("continuous distributions", () => {
+  test("sampleNormal", () => {
+    expectContinuousDistribution(
+      () => sampleNormal(10, 3),
+      (x) => normalCdf((x - 10) / 3)
+    );
+  });
+
+  test("sampleExponential", () => {
+    expectContinuousDistribution(
+      () => sampleExponential(0.2),
+      (x) => 1 - Math.exp(-0.2 * x)
+    );
+  });
+
+  test("sampleExGaussian", () => {
+    const [mean, sd, rate] = [500, 50, 1 / 150];
+    expectContinuousDistribution(
+      () => sampleExGaussian(mean, sd, rate),
+      (x) => {
+        const z = (x - mean) / sd;
+        const v = rate * sd;
+        return normalCdf(z) - Math.exp((v * v) / 2 - rate * (x - mean)) * normalCdf(z - v);
+      }
+    );
+  });
+
+  test("sampleExGaussian with positive", () => {
+    setSeed("jspsych");
+    const samples = Array.from({ length: 1000 }, () => sampleExGaussian(0, 1, 1, true));
+    expect(samples.every((x) => x > 0)).toBe(true);
+  });
+
+  test("are finite even if Math.random() returns 0", () => {
+    const random = jest.spyOn(Math, "random");
+    random.mockReturnValueOnce(0).mockReturnValueOnce(0.5);
+    expect(sampleExponential(1)).toBeCloseTo(Math.log(2));
+  });
+
+  test("throw if the parameters are not valid", () => {
+    expect(() => sampleNormal(0, undefined)).toThrow("standard_deviation must be a number");
+    expect(() => sampleNormal(0, -1)).toThrow("standard_deviation must not be negative");
+    expect(() => sampleExponential(0)).toThrow("rate must be greater than 0");
+    expect(() => sampleExGaussian(0, 1, -1)).toThrow("rate must be greater than 0");
+    expect(() => sampleExGaussian(-1000, 1, 1, true)).toThrow("almost never positive");
+  });
+});
+
+describe("randomWords", () => {
+  test("returns the given number of words", () => {
+    expect(typeof randomWords()).toBe("string");
+    expect(randomWords({ exactly: 3 })).toHaveLength(3);
+    expect(randomWords({ exactly: 0 })).toEqual([]);
+    expect(randomWords({ min: 2, max: 2 })).toHaveLength(2);
+    expect(randomWords({ exactly: 3, join: " " }).split(" ")).toHaveLength(3);
+    expect(randomWords({ exactly: 0, join: " " })).toBe("");
+  });
+
+  test("passes on `separator`", () => {
+    expect(randomWords({ exactly: 1, wordsPerString: 2, separator: "-" })[0]).toMatch(
+      /^[a-z]+-[a-z]+$/
+    );
+  });
+
+  test("doesn't modify the options", () => {
+    const options = { exactly: 2 };
+    randomWords(options);
+    expect(options).toEqual({ exactly: 2 });
+  });
+
+  test("throws if the options are not valid", () => {
+    expect(() => randomWords({})).toThrow("either `exactly` or both `min` and `max`");
+    expect(() => randomWords({ min: 2 })).toThrow("either `exactly` or both `min` and `max`");
+    expect(() => randomWords({ min: 2, max: 1 })).toThrow("max must be greater than or equal");
+    expect(() => randomWords({ exactly: -1 })).toThrow("exactly must not be negative");
+    expect(() => randomWords({ exactly: 1, maxLength: 1 })).toThrow("maxLength must be at least 2");
+  });
+});
+
 describe("randomInt", () => {
+  test("makes all integers equally likely", () => {
+    expectDistribution(() => String(randomInt(-2, 3)), ["-2", "-1", "0", "1", "2", "3"]);
+  });
+  test("throws if the boundaries are not integers", () => {
+    expect(() => randomInt(0, 1.5)).toThrow("boundaries must be integers, but got 1.5");
+    expect(() => randomInt("1" as any, 6)).toThrow('boundaries must be integers, but got "1"');
+    expect(() => randomInt(5, undefined)).toThrow("boundaries must be integers");
+  });
   test("generates random int between positive boundaries", () => {
     var samples = [];
     for (var i = 0; i < 1000; i++) {
@@ -216,5 +677,20 @@ describe("setSeed", () => {
 
     expect(r1_1).toEqual(r2_1);
     expect(r1_2).toEqual(r2_2);
+  });
+
+  test("generates a random seed if none is given", () => {
+    const seeds = [setSeed(), setSeed(), setSeed(null), setSeed(null)];
+    expect(new Set(seeds).size).toBe(4);
+    expect(seeds.every((seed) => typeof seed === "string")).toBe(true);
+
+    setSeed(seeds[0]);
+    const value = Math.random();
+    setSeed(seeds[0]);
+    expect(Math.random()).toBe(value);
+  });
+
+  test("throws if the seed is an object", () => {
+    expect(() => setSeed({} as any)).toThrow("seed must be a string, but got an object");
   });
 });

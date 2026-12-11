@@ -227,6 +227,7 @@ There are also sampling methods that can be used to select a set of trials from 
 Sampling is declared by creating a `sample` parameter. 
 The `sample` parameter is given an object of arguments. 
 The `type` parameter in this object controls the type of sampling that is done. 
+The `size` parameter is required for the types that use it.
 Valid values for `type` are:
 
 * `"with-replacement"`: Sample `size` items from the timeline variables with the possibility of choosing the same item multiple time.
@@ -320,8 +321,10 @@ const face_name_procedure = {
 
 This `sample` parameter puts the "Alex" and "Chad" trials in group 1 and the "Beth" and "Dave" trials in group 2. 
 The resulting sample of trials will follow the pattern `group 1` -> `group 2` -> `group 1` -> `group 2`.
- Each trial will be selected only one time. 
+ Each trial will be selected at most one time. 
+The groups should have the same number of trials. If they don't, the sample ends when the smallest group runs out of trials, and the remaining trials of the other groups are not shown.
 If you wanted `group 2` to sometimes be first, you could set `randomize_group_order: true`.
+The order within each group is always random. `randomize_order` is ignored with this type of sampling, because it would undo the alternation.
 
 ```javascript
 const face_name_procedure = {

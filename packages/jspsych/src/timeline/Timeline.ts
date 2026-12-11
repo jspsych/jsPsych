@@ -220,7 +220,22 @@ export class Timeline extends TimelineNode {
     }
 
     if (this.description.randomize_order) {
-      order = shuffle(order);
+      if (sample?.type === "alternate-groups") {
+        // Shuffling the order would undo the alternation
+        console.warn(
+          "`randomize_order` is ignored because the timeline uses `alternate-groups` sampling, which already randomizes the order within each group."
+        );
+      } else {
+        order = shuffle(order);
+      }
+    }
+
+    for (const index of order) {
+      if (this.description.timeline_variables[index] === undefined) {
+        throw new Error(
+          `The timeline's "${sample?.type}" sampling selected index ${index}, but there are only ${timelineVariableLength} sets of timeline variables (indices start at 0).`
+        );
+      }
     }
 
     return order;
@@ -313,9 +328,11 @@ export class Timeline extends TimelineNode {
             break;
 
           case "alternate-groups":
-            conditionCount = description.sample.groups
-              .map((group) => group.length)
-              .reduce((a, b) => a + b, 0);
+            // Sampling stops when the shortest group runs out
+            conditionCount = description.sample.groups.length
+              ? description.sample.groups.length *
+                Math.min(...description.sample.groups.map((group) => group.length))
+              : 0;
             break;
         }
 
