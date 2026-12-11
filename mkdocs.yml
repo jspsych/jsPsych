@@ -72,6 +72,7 @@ nav:
   - 'jsPsych.data': 'reference/jspsych-data.md'
   - 'jsPsych.multiplayer': 'reference/jspsych-multiplayer.md'
   - 'jsPsych.randomization': 'reference/jspsych-randomization.md'
+  - 'jsPsych.adaptive': 'reference/jspsych-adaptive.md'
   - 'jsPsych.turk': 'reference/jspsych-turk.md'
   - 'jsPsych.utils': 'reference/jspsych-utils.md'
   - 'jsPsych.pluginAPI': 'reference/jspsych-pluginAPI.md'
@@ -133,6 +134,7 @@ nav:
 - Extensions:
   - 'List of Extensions': 'extensions/list-of-extensions.md'
   - 'mouse-tracking': 'extensions/mouse-tracking.md'
+  - 'pipe': 'extensions/pipe.md'
   - 'record-video': 'extensions/record-video.md'
   - 'webgazer': 'extensions/webgazer.md'
 - Developers:

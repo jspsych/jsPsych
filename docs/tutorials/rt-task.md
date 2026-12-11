@@ -25,9 +25,9 @@ Start by setting up a new HTML file with jsPsych, the html-keyboard-response plu
 <html>
   <head>
     <title>My experiment</title>
-    <script src="https://unpkg.com/jspsych@8.2.3"></script>
-    <script src="https://unpkg.com/@jspsych/plugin-html-keyboard-response@2.1.0"></script>
-    <link href="https://unpkg.com/jspsych@8.2.3/css/jspsych.css" rel="stylesheet" type="text/css" />
+    <script src="https://unpkg.com/jspsych@8.4.0"></script>
+    <script src="https://unpkg.com/@jspsych/plugin-html-keyboard-response@2.2.0"></script>
+    <link href="https://unpkg.com/jspsych@8.4.0/css/jspsych.css" rel="stylesheet" type="text/css" />
   </head>
   <body></body>
   <script>
@@ -87,9 +87,9 @@ After each step in the tutorial you can view the complete code up to that point 
     <html>
       <head>
         <title>My experiment</title>
-        <script src="https://unpkg.com/jspsych@8.2.3"></script>
-        <script src="https://unpkg.com/@jspsych/plugin-html-keyboard-response@2.1.0"></script>
-        <link href="https://unpkg.com/jspsych@8.2.3/css/jspsych.css" rel="stylesheet" type="text/css" />
+        <script src="https://unpkg.com/jspsych@8.4.0"></script>
+        <script src="https://unpkg.com/@jspsych/plugin-html-keyboard-response@2.2.0"></script>
+        <link href="https://unpkg.com/jspsych@8.4.0/css/jspsych.css" rel="stylesheet" type="text/css" />
       </head>
       <body></body>
       <script>
@@ -127,14 +127,14 @@ var instructions = {
   stimulus: `
     <p>In this experiment, a circle will appear in the center 
     of the screen.</p><p>If the circle is <strong>blue</strong>, 
-    press the letter F on the keyboard as fast as you can.</p>
-    <p>If the circle is <strong>orange</strong>, press the letter J 
+    press the letter <kbd>F</kbd> on the keyboard as fast as you can.</p>
+    <p>If the circle is <strong>orange</strong>, press the letter <kbd>J</kbd> 
     as fast as you can.</p>
     <div style='width: 700px;'>
     <div style='float: left;'><img src='img/blue.png'></img>
-    <p class='small'><strong>Press the F key</strong></p></div>
+    <p class='small'><strong>Press the <kbd>F</kbd> key</strong></p></div>
     <div style='float: right;'><img src='img/orange.png'></img>
-    <p class='small'><strong>Press the J key</strong></p></div>
+    <p class='small'><strong>Press the <kbd>J</kbd> key</strong></p></div>
     </div>
     <p>Press any key to begin.</p>
   `,
@@ -166,9 +166,9 @@ timeline.push(instructions);
     <html>
       <head>
         <title>My experiment</title>
-        <script src="https://unpkg.com/jspsych@8.2.3"></script>
-        <script src="https://unpkg.com/@jspsych/plugin-html-keyboard-response@2.1.0"></script>
-        <link href="https://unpkg.com/jspsych@8.2.3/css/jspsych.css" rel="stylesheet" type="text/css" />
+        <script src="https://unpkg.com/jspsych@8.4.0"></script>
+        <script src="https://unpkg.com/@jspsych/plugin-html-keyboard-response@2.2.0"></script>
+        <link href="https://unpkg.com/jspsych@8.4.0/css/jspsych.css" rel="stylesheet" type="text/css" />
       </head>
       <body></body>
       <script>
@@ -192,14 +192,14 @@ timeline.push(instructions);
           stimulus: `
             <p>In this experiment, a circle will appear in the center 
             of the screen.</p><p>If the circle is <strong>blue</strong>, 
-            press the letter F on the keyboard as fast as you can.</p>
-            <p>If the circle is <strong>orange</strong>, press the letter J 
+            press the letter <kbd>F</kbd> on the keyboard as fast as you can.</p>
+            <p>If the circle is <strong>orange</strong>, press the letter <kbd>J</kbd> 
             as fast as you can.</p>
             <div style='width: 700px;'>
             <div style='float: left;'><img src='img/blue.png'></img>
-            <p class='small'><strong>Press the F key</strong></p></div>
+            <p class='small'><strong>Press the <kbd>F</kbd> key</strong></p></div>
             <div style='float: right;'><img src='img/orange.png'></img>
-            <p class='small'><strong>Press the J key</strong></p></div>
+            <p class='small'><strong>Press the <kbd>J</kbd> key</strong></p></div>
             </div>
             <p>Press any key to begin.</p>
           `,
@@ -223,10 +223,10 @@ We need to start by loading this plugin by adding a `<script>` tag to the docume
 ```html hl_lines="5"
 <head>
   <title>My experiment</title>
-  <script src="https://unpkg.com/jspsych@8.2.3"></script>
-  <script src="https://unpkg.com/@jspsych/plugin-html-keyboard-response@2.1.0"></script>
-  <script src="https://unpkg.com/@jspsych/plugin-image-keyboard-response@2.1.0"></script>
-  <link href="https://unpkg.com/jspsych@8.2.3/css/jspsych.css" rel="stylesheet" type="text/css" />
+  <script src="https://unpkg.com/jspsych@8.4.0"></script>
+  <script src="https://unpkg.com/@jspsych/plugin-html-keyboard-response@2.2.0"></script>
+  <script src="https://unpkg.com/@jspsych/plugin-image-keyboard-response@2.2.0"></script>
+  <link href="https://unpkg.com/jspsych@8.4.0/css/jspsych.css" rel="stylesheet" type="text/css" />
 </head>
 ```
 
@@ -261,10 +261,10 @@ timeline.push(blue_trial, orange_trial);
     <html>
       <head>
         <title>My experiment</title>
-        <script src="https://unpkg.com/jspsych@8.2.3"></script>
-        <script src="https://unpkg.com/@jspsych/plugin-html-keyboard-response@2.1.0"></script>
-        <script src="https://unpkg.com/@jspsych/plugin-image-keyboard-response@2.1.0"></script>
-        <link href="https://unpkg.com/jspsych@8.2.3/css/jspsych.css" rel="stylesheet" type="text/css" />
+        <script src="https://unpkg.com/jspsych@8.4.0"></script>
+        <script src="https://unpkg.com/@jspsych/plugin-html-keyboard-response@2.2.0"></script>
+        <script src="https://unpkg.com/@jspsych/plugin-image-keyboard-response@2.2.0"></script>
+        <link href="https://unpkg.com/jspsych@8.4.0/css/jspsych.css" rel="stylesheet" type="text/css" />
       </head>
       <body></body>
       <script>
@@ -288,14 +288,14 @@ timeline.push(blue_trial, orange_trial);
           stimulus: `
             <p>In this experiment, a circle will appear in the center 
             of the screen.</p><p>If the circle is <strong>blue</strong>, 
-            press the letter F on the keyboard as fast as you can.</p>
-            <p>If the circle is <strong>orange</strong>, press the letter J 
+            press the letter <kbd>F</kbd> on the keyboard as fast as you can.</p>
+            <p>If the circle is <strong>orange</strong>, press the letter <kbd>J</kbd> 
             as fast as you can.</p>
             <div style='width: 700px;'>
             <div style='float: left;'><img src='img/blue.png'></img>
-            <p class='small'><strong>Press the F key</strong></p></div>
+            <p class='small'><strong>Press the <kbd>F</kbd> key</strong></p></div>
             <div style='float: right;'><img src='img/orange.png'></img>
-            <p class='small'><strong>Press the J key</strong></p></div>
+            <p class='small'><strong>Press the <kbd>J</kbd> key</strong></p></div>
             </div>
             <p>Press any key to begin.</p>
           `,
@@ -339,11 +339,11 @@ First we need to add the preload plugin to our `<head>` section.
 ```html hl_lines="6"
 <head>
   <title>My experiment</title>
-  <script src="https://unpkg.com/jspsych@8.2.3"></script>
-  <script src="https://unpkg.com/@jspsych/plugin-html-keyboard-response@2.1.0"></script>
-  <script src="https://unpkg.com/@jspsych/plugin-image-keyboard-response@2.1.0"></script>
+  <script src="https://unpkg.com/jspsych@8.4.0"></script>
+  <script src="https://unpkg.com/@jspsych/plugin-html-keyboard-response@2.2.0"></script>
+  <script src="https://unpkg.com/@jspsych/plugin-image-keyboard-response@2.2.0"></script>
   <script src="https://unpkg.com/@jspsych/plugin-preload@2.1.0"></script>
-  <link href="https://unpkg.com/jspsych@8.2.3/css/jspsych.css" rel="stylesheet" type="text/css" />
+  <link href="https://unpkg.com/jspsych@8.4.0/css/jspsych.css" rel="stylesheet" type="text/css" />
 </head>
 ```
 
@@ -370,11 +370,11 @@ timeline.push(preload);
     <html>
       <head>
         <title>My experiment</title>
-        <script src="https://unpkg.com/jspsych@8.2.3"></script>
-        <script src="https://unpkg.com/@jspsych/plugin-html-keyboard-response@2.1.0"></script>
-        <script src="https://unpkg.com/@jspsych/plugin-image-keyboard-response@2.1.0"></script>
+        <script src="https://unpkg.com/jspsych@8.4.0"></script>
+        <script src="https://unpkg.com/@jspsych/plugin-html-keyboard-response@2.2.0"></script>
+        <script src="https://unpkg.com/@jspsych/plugin-image-keyboard-response@2.2.0"></script>
         <script src="https://unpkg.com/@jspsych/plugin-preload@2.1.0"></script>
-        <link href="https://unpkg.com/jspsych@8.2.3/css/jspsych.css" rel="stylesheet" type="text/css" />
+        <link href="https://unpkg.com/jspsych@8.4.0/css/jspsych.css" rel="stylesheet" type="text/css" />
       </head>
       <body></body>
       <script>
@@ -405,14 +405,14 @@ timeline.push(preload);
           stimulus: `
             <p>In this experiment, a circle will appear in the center 
             of the screen.</p><p>If the circle is <strong>blue</strong>, 
-            press the letter F on the keyboard as fast as you can.</p>
-            <p>If the circle is <strong>orange</strong>, press the letter J 
+            press the letter <kbd>F</kbd> on the keyboard as fast as you can.</p>
+            <p>If the circle is <strong>orange</strong>, press the letter <kbd>J</kbd> 
             as fast as you can.</p>
             <div style='width: 700px;'>
             <div style='float: left;'><img src='img/blue.png'></img>
-            <p class='small'><strong>Press the F key</strong></p></div>
+            <p class='small'><strong>Press the <kbd>F</kbd> key</strong></p></div>
             <div style='float: right;'><img src='img/orange.png'></img>
-            <p class='small'><strong>Press the J key</strong></p></div>
+            <p class='small'><strong>Press the <kbd>J</kbd> key</strong></p></div>
             </div>
             <p>Press any key to begin.</p>
           `,
@@ -503,11 +503,11 @@ What happens when the experiment reaches the test procedure? jsPsych will run th
     <html>
       <head>
         <title>My experiment</title>
-        <script src="https://unpkg.com/jspsych@8.2.3"></script>
-        <script src="https://unpkg.com/@jspsych/plugin-html-keyboard-response@2.1.0"></script>
-        <script src="https://unpkg.com/@jspsych/plugin-image-keyboard-response@2.1.0"></script>
+        <script src="https://unpkg.com/jspsych@8.4.0"></script>
+        <script src="https://unpkg.com/@jspsych/plugin-html-keyboard-response@2.2.0"></script>
+        <script src="https://unpkg.com/@jspsych/plugin-image-keyboard-response@2.2.0"></script>
         <script src="https://unpkg.com/@jspsych/plugin-preload@2.1.0"></script>
-        <link href="https://unpkg.com/jspsych@8.2.3/css/jspsych.css" rel="stylesheet" type="text/css" />
+        <link href="https://unpkg.com/jspsych@8.4.0/css/jspsych.css" rel="stylesheet" type="text/css" />
       </head>
       <body></body>
       <script>
@@ -538,14 +538,14 @@ What happens when the experiment reaches the test procedure? jsPsych will run th
           stimulus: `
             <p>In this experiment, a circle will appear in the center 
             of the screen.</p><p>If the circle is <strong>blue</strong>, 
-            press the letter F on the keyboard as fast as you can.</p>
-            <p>If the circle is <strong>orange</strong>, press the letter J 
+            press the letter <kbd>F</kbd> on the keyboard as fast as you can.</p>
+            <p>If the circle is <strong>orange</strong>, press the letter <kbd>J</kbd> 
             as fast as you can.</p>
             <div style='width: 700px;'>
             <div style='float: left;'><img src='img/blue.png'></img>
-            <p class='small'><strong>Press the F key</strong></p></div>
+            <p class='small'><strong>Press the <kbd>F</kbd> key</strong></p></div>
             <div style='float: right;'><img src='img/orange.png'></img>
-            <p class='small'><strong>Press the J key</strong></p></div>
+            <p class='small'><strong>Press the <kbd>J</kbd> key</strong></p></div>
             </div>
             <p>Press any key to begin.</p>
           `,
@@ -626,11 +626,11 @@ var test_procedure = {
     <html>
       <head>
         <title>My experiment</title>
-        <script src="https://unpkg.com/jspsych@8.2.3"></script>
-        <script src="https://unpkg.com/@jspsych/plugin-html-keyboard-response@2.1.0"></script>
-        <script src="https://unpkg.com/@jspsych/plugin-image-keyboard-response@2.1.0"></script>
+        <script src="https://unpkg.com/jspsych@8.4.0"></script>
+        <script src="https://unpkg.com/@jspsych/plugin-html-keyboard-response@2.2.0"></script>
+        <script src="https://unpkg.com/@jspsych/plugin-image-keyboard-response@2.2.0"></script>
         <script src="https://unpkg.com/@jspsych/plugin-preload@2.1.0"></script>
-        <link href="https://unpkg.com/jspsych@8.2.3/css/jspsych.css" rel="stylesheet" type="text/css" />
+        <link href="https://unpkg.com/jspsych@8.4.0/css/jspsych.css" rel="stylesheet" type="text/css" />
       </head>
       <body></body>
       <script>
@@ -661,14 +661,14 @@ var test_procedure = {
           stimulus: `
             <p>In this experiment, a circle will appear in the center 
             of the screen.</p><p>If the circle is <strong>blue</strong>, 
-            press the letter F on the keyboard as fast as you can.</p>
-            <p>If the circle is <strong>orange</strong>, press the letter J 
+            press the letter <kbd>F</kbd> on the keyboard as fast as you can.</p>
+            <p>If the circle is <strong>orange</strong>, press the letter <kbd>J</kbd> 
             as fast as you can.</p>
             <div style='width: 700px;'>
             <div style='float: left;'><img src='img/blue.png'></img>
-            <p class='small'><strong>Press the F key</strong></p></div>
+            <p class='small'><strong>Press the <kbd>F</kbd> key</strong></p></div>
             <div style='float: right;'><img src='img/orange.png'></img>
-            <p class='small'><strong>Press the J key</strong></p></div>
+            <p class='small'><strong>Press the <kbd>J</kbd> key</strong></p></div>
             </div>
             <p>Press any key to begin.</p>
           `,
@@ -738,11 +738,11 @@ In the code above, we replaced the `trial_duration: 1000` parameter in `fixation
     <html>
       <head>
         <title>My experiment</title>
-        <script src="https://unpkg.com/jspsych@8.2.3"></script>
-        <script src="https://unpkg.com/@jspsych/plugin-html-keyboard-response@2.1.0"></script>
-        <script src="https://unpkg.com/@jspsych/plugin-image-keyboard-response@2.1.0"></script>
+        <script src="https://unpkg.com/jspsych@8.4.0"></script>
+        <script src="https://unpkg.com/@jspsych/plugin-html-keyboard-response@2.2.0"></script>
+        <script src="https://unpkg.com/@jspsych/plugin-image-keyboard-response@2.2.0"></script>
         <script src="https://unpkg.com/@jspsych/plugin-preload@2.1.0"></script>
-        <link href="https://unpkg.com/jspsych@8.2.3/css/jspsych.css" rel="stylesheet" type="text/css" />
+        <link href="https://unpkg.com/jspsych@8.4.0/css/jspsych.css" rel="stylesheet" type="text/css" />
       </head>
       <body></body>
       <script>
@@ -773,14 +773,14 @@ In the code above, we replaced the `trial_duration: 1000` parameter in `fixation
           stimulus: `
             <p>In this experiment, a circle will appear in the center 
             of the screen.</p><p>If the circle is <strong>blue</strong>, 
-            press the letter F on the keyboard as fast as you can.</p>
-            <p>If the circle is <strong>orange</strong>, press the letter J 
+            press the letter <kbd>F</kbd> on the keyboard as fast as you can.</p>
+            <p>If the circle is <strong>orange</strong>, press the letter <kbd>J</kbd> 
             as fast as you can.</p>
             <div style='width: 700px;'>
             <div style='float: left;'><img src='img/blue.png'></img>
-            <p class='small'><strong>Press the F key</strong></p></div>
+            <p class='small'><strong>Press the <kbd>F</kbd> key</strong></p></div>
             <div style='float: right;'><img src='img/orange.png'></img>
-            <p class='small'><strong>Press the J key</strong></p></div>
+            <p class='small'><strong>Press the <kbd>J</kbd> key</strong></p></div>
             </div>
             <p>Press any key to begin.</p>
           `,
@@ -847,11 +847,11 @@ var jsPsych = initJsPsych({
     <html>
       <head>
         <title>My experiment</title>
-        <script src="https://unpkg.com/jspsych@8.2.3"></script>
-        <script src="https://unpkg.com/@jspsych/plugin-html-keyboard-response@2.1.0"></script>
-        <script src="https://unpkg.com/@jspsych/plugin-image-keyboard-response@2.1.0"></script>
+        <script src="https://unpkg.com/jspsych@8.4.0"></script>
+        <script src="https://unpkg.com/@jspsych/plugin-html-keyboard-response@2.2.0"></script>
+        <script src="https://unpkg.com/@jspsych/plugin-image-keyboard-response@2.2.0"></script>
         <script src="https://unpkg.com/@jspsych/plugin-preload@2.1.0"></script>
-        <link href="https://unpkg.com/jspsych@8.2.3/css/jspsych.css" rel="stylesheet" type="text/css" />
+        <link href="https://unpkg.com/jspsych@8.4.0/css/jspsych.css" rel="stylesheet" type="text/css" />
       </head>
       <body></body>
       <script>
@@ -886,14 +886,14 @@ var jsPsych = initJsPsych({
           stimulus: `
             <p>In this experiment, a circle will appear in the center 
             of the screen.</p><p>If the circle is <strong>blue</strong>, 
-            press the letter F on the keyboard as fast as you can.</p>
-            <p>If the circle is <strong>orange</strong>, press the letter J 
+            press the letter <kbd>F</kbd> on the keyboard as fast as you can.</p>
+            <p>If the circle is <strong>orange</strong>, press the letter <kbd>J</kbd> 
             as fast as you can.</p>
             <div style='width: 700px;'>
             <div style='float: left;'><img src='img/blue.png'></img>
-            <p class='small'><strong>Press the F key</strong></p></div>
+            <p class='small'><strong>Press the <kbd>F</kbd> key</strong></p></div>
             <div style='float: right;'><img src='img/orange.png'></img>
-            <p class='small'><strong>Press the J key</strong></p></div>
+            <p class='small'><strong>Press the <kbd>J</kbd> key</strong></p></div>
             </div>
             <p>Press any key to begin.</p>
           `,
@@ -1004,11 +1004,11 @@ var fixation = {
     <html>
       <head>
         <title>My experiment</title>
-        <script src="https://unpkg.com/jspsych@8.2.3"></script>
-        <script src="https://unpkg.com/@jspsych/plugin-html-keyboard-response@2.1.0"></script>
-        <script src="https://unpkg.com/@jspsych/plugin-image-keyboard-response@2.1.0"></script>
+        <script src="https://unpkg.com/jspsych@8.4.0"></script>
+        <script src="https://unpkg.com/@jspsych/plugin-html-keyboard-response@2.2.0"></script>
+        <script src="https://unpkg.com/@jspsych/plugin-image-keyboard-response@2.2.0"></script>
         <script src="https://unpkg.com/@jspsych/plugin-preload@2.1.0"></script>
-        <link href="https://unpkg.com/jspsych@8.2.3/css/jspsych.css" rel="stylesheet" type="text/css" />
+        <link href="https://unpkg.com/jspsych@8.4.0/css/jspsych.css" rel="stylesheet" type="text/css" />
       </head>
       <body></body>
       <script>
@@ -1043,14 +1043,14 @@ var fixation = {
           stimulus: `
             <p>In this experiment, a circle will appear in the center 
             of the screen.</p><p>If the circle is <strong>blue</strong>, 
-            press the letter F on the keyboard as fast as you can.</p>
-            <p>If the circle is <strong>orange</strong>, press the letter J 
+            press the letter <kbd>F</kbd> on the keyboard as fast as you can.</p>
+            <p>If the circle is <strong>orange</strong>, press the letter <kbd>J</kbd> 
             as fast as you can.</p>
             <div style='width: 700px;'>
             <div style='float: left;'><img src='img/blue.png'></img>
-            <p class='small'><strong>Press the F key</strong></p></div>
+            <p class='small'><strong>Press the <kbd>F</kbd> key</strong></p></div>
             <div style='float: right;'><img src='img/orange.png'></img>
-            <p class='small'><strong>Press the J key</strong></p></div>
+            <p class='small'><strong>Press the <kbd>J</kbd> key</strong></p></div>
             </div>
             <p>Press any key to begin.</p>
           `,
@@ -1145,11 +1145,11 @@ The `data.response` value is a string representation of the key the participant 
     <html>
       <head>
         <title>My experiment</title>
-        <script src="https://unpkg.com/jspsych@8.2.3"></script>
-        <script src="https://unpkg.com/@jspsych/plugin-html-keyboard-response@2.1.0"></script>
-        <script src="https://unpkg.com/@jspsych/plugin-image-keyboard-response@2.1.0"></script>
+        <script src="https://unpkg.com/jspsych@8.4.0"></script>
+        <script src="https://unpkg.com/@jspsych/plugin-html-keyboard-response@2.2.0"></script>
+        <script src="https://unpkg.com/@jspsych/plugin-image-keyboard-response@2.2.0"></script>
         <script src="https://unpkg.com/@jspsych/plugin-preload@2.1.0"></script>
-        <link href="https://unpkg.com/jspsych@8.2.3/css/jspsych.css" rel="stylesheet" type="text/css" />
+        <link href="https://unpkg.com/jspsych@8.4.0/css/jspsych.css" rel="stylesheet" type="text/css" />
       </head>
       <body></body>
       <script>
@@ -1184,14 +1184,14 @@ The `data.response` value is a string representation of the key the participant 
           stimulus: `
             <p>In this experiment, a circle will appear in the center 
             of the screen.</p><p>If the circle is <strong>blue</strong>, 
-            press the letter F on the keyboard as fast as you can.</p>
-            <p>If the circle is <strong>orange</strong>, press the letter J 
+            press the letter <kbd>F</kbd> on the keyboard as fast as you can.</p>
+            <p>If the circle is <strong>orange</strong>, press the letter <kbd>J</kbd> 
             as fast as you can.</p>
             <div style='width: 700px;'>
             <div style='float: left;'><img src='img/blue.png'></img>
-            <p class='small'><strong>Press the F key</strong></p></div>
+            <p class='small'><strong>Press the <kbd>F</kbd> key</strong></p></div>
             <div style='float: right;'><img src='img/orange.png'></img>
-            <p class='small'><strong>Press the J key</strong></p></div>
+            <p class='small'><strong>Press the <kbd>J</kbd> key</strong></p></div>
             </div>
             <p>Press any key to begin.</p>
           `,
@@ -1295,11 +1295,11 @@ This code is available in the `/examples` folder in the jsPsych release download
 <html>
   <head>
     <title>My experiment</title>
-    <script src="https://unpkg.com/jspsych@8.2.3"></script>
-    <script src="https://unpkg.com/@jspsych/plugin-html-keyboard-response@2.1.0"></script>
-    <script src="https://unpkg.com/@jspsych/plugin-image-keyboard-response@2.1.0"></script>
+    <script src="https://unpkg.com/jspsych@8.4.0"></script>
+    <script src="https://unpkg.com/@jspsych/plugin-html-keyboard-response@2.2.0"></script>
+    <script src="https://unpkg.com/@jspsych/plugin-image-keyboard-response@2.2.0"></script>
     <script src="https://unpkg.com/@jspsych/plugin-preload@2.1.0"></script>
-    <link href="https://unpkg.com/jspsych@8.2.3/css/jspsych.css" rel="stylesheet" type="text/css" />
+    <link href="https://unpkg.com/jspsych@8.4.0/css/jspsych.css" rel="stylesheet" type="text/css" />
   </head>
   <body></body>
   <script>
@@ -1334,14 +1334,14 @@ This code is available in the `/examples` folder in the jsPsych release download
       stimulus: `
         <p>In this experiment, a circle will appear in the center 
         of the screen.</p><p>If the circle is <strong>blue</strong>, 
-        press the letter F on the keyboard as fast as you can.</p>
-        <p>If the circle is <strong>orange</strong>, press the letter J 
+        press the letter <kbd>F</kbd> on the keyboard as fast as you can.</p>
+        <p>If the circle is <strong>orange</strong>, press the letter <kbd>J</kbd> 
         as fast as you can.</p>
         <div style='width: 700px;'>
         <div style='float: left;'><img src='img/blue.png'></img>
-        <p class='small'><strong>Press the F key</strong></p></div>
+        <p class='small'><strong>Press the <kbd>F</kbd> key</strong></p></div>
         <div style='float: right;'><img src='img/orange.png'></img>
-        <p class='small'><strong>Press the J key</strong></p></div>
+        <p class='small'><strong>Press the <kbd>J</kbd> key</strong></p></div>
         </div>
         <p>Press any key to begin.</p>
       `,

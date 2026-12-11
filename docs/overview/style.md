@@ -86,9 +86,9 @@ In the example below, the default font size is set to 25px throughout the experi
 
 ```html
 <head>
-  <script src="https://unpkg.com/jspsych@8.2.3"></script>
-  <script src="https://unpkg.com/@jspsych/plugin-html-keyboard-response@2.1.0"></script>
-  <link rel="stylesheet" href="https://unpkg.com/jspsych@8.2.3/css/jspsych.css">
+  <script src="https://unpkg.com/jspsych@8.4.0"></script>
+  <script src="https://unpkg.com/@jspsych/plugin-html-keyboard-response@2.2.0"></script>
+  <link rel="stylesheet" href="https://unpkg.com/jspsych@8.4.0/css/jspsych.css">
   <style> 
     .jspsych-display-element {
       font-size: 25px;
@@ -105,9 +105,9 @@ This example shows how to add a custom CSS file in addition to the styles provid
 
 ```html
 <head>
-  <script src="https://unpkg.com/jspsych@8.2.3"></script>
-  <script src="https://unpkg.com/@jspsych/plugin-image-keyboard-response@2.1.0"></script>
-  <link rel="stylesheet" href="https://unpkg.com/jspsych@8.2.3/css/jspsych.css">
+  <script src="https://unpkg.com/jspsych@8.4.0"></script>
+  <script src="https://unpkg.com/@jspsych/plugin-image-keyboard-response@2.2.0"></script>
+  <link rel="stylesheet" href="https://unpkg.com/jspsych@8.4.0/css/jspsych.css">
   <link rel="stylesheet" href="my_experiment_style.css">
 </head>
 ```
@@ -138,9 +138,9 @@ You can use a static `css_classes` parameter value if you always want to apply t
 
 ```html
  <head>
-  <script src="https://unpkg.com/jspsych@8.2.3"></script>
-  <script src="https://unpkg.com/@jspsych/plugin-html-keyboard-response@2.1.0"></script>
-  <link rel="stylesheet" href="https://unpkg.com/jspsych@8.2.3/css/jspsych.css">
+  <script src="https://unpkg.com/jspsych@8.4.0"></script>
+  <script src="https://unpkg.com/@jspsych/plugin-html-keyboard-response@2.2.0"></script>
+  <link rel="stylesheet" href="https://unpkg.com/jspsych@8.4.0/css/jspsych.css">
   <style> 
     .fixation {font-size: 90px; font-weight: bold; color: gray;}
   </style>
@@ -176,9 +176,9 @@ In the example below, the CSS selector `.left-align #stimulus` selects the eleme
 
 ```html
 <head>
-  <script src="https://unpkg.com/jspsych@8.2.3"></script>
-  <script src="https://unpkg.com/@jspsych/plugin-html-keyboard-response@2.1.0"></script>
-  <link rel="stylesheet" href="https://unpkg.com/jspsych@8.2.3/css/jspsych.css">
+  <script src="https://unpkg.com/jspsych@8.4.0"></script>
+  <script src="https://unpkg.com/@jspsych/plugin-html-keyboard-response@2.2.0"></script>
+  <link rel="stylesheet" href="https://unpkg.com/jspsych@8.4.0/css/jspsych.css">
   <style> 
     .left-align #stimulus {text-align: left; width: 600px;}
     .right-align #stimulus {text-align: right; width: 600px;}
@@ -206,9 +206,9 @@ It's also possible to pass multiple class names to the `css_classes` parameter. 
 
 ```html
 <head>
-  <script src="https://unpkg.com/jspsych@8.2.3"></script>
-  <script src="https://unpkg.com/@jspsych/plugin-html-keyboard-response@2.1.0"></script>
-  <link rel="stylesheet" href="https://unpkg.com/jspsych@8.2.3/css/jspsych.css">
+  <script src="https://unpkg.com/jspsych@8.4.0"></script>
+  <script src="https://unpkg.com/@jspsych/plugin-html-keyboard-response@2.2.0"></script>
+  <link rel="stylesheet" href="https://unpkg.com/jspsych@8.4.0/css/jspsych.css">
   <style> 
     .left-align #stimulus {text-align: left; width: 600px;}
     .right-align #stimulus {text-align: right; width: 600px;}
@@ -273,6 +273,8 @@ As another example, most jsPsych buttons have the class "jspsych-btn", so you ca
   border-color: black;
 }
 ```
+
+jspsych.css also includes a style for rendering text as a keyboard key, which can be useful when writing instructions that refer to specific keys. Wrap the key name in a &lt;kbd&gt; tag, the semantic HTML element for keyboard input, to have it rendered like a keycap, e.g. `Press <kbd>space</kbd> to continue.` A &lt;span&gt; with the class "jspsych-key" is styled the same way and works as an equivalent alternative, e.g. `Press <span class="jspsych-key">space</span> to continue.`
 
 You can also use the developer tools to change an element's CSS and immediately see the effect that the changes will have on the page. These changes are just temporary, so you will still need to use one of methods described above to add the CSS changes to your experiment. However, making changes in the developer tools is very useful for figuring out which CSS properties to change and which values to use. This area of the developer tools also shows what styles are currently applied to the element and where those style rules are coming from. 
 

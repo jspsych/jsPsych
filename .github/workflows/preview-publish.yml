@@ -9,23 +9,22 @@ on:
 # Runs in trusted context (base repo) and consumes the artifact produced by
 # preview-build.yml. Holds the write permissions needed to push the preview
 # branch and edit the PR comment.
-permissions:
-  contents: write
-  # `pull-requests: write` is required (despite PR comments using the issues
-  # API endpoint) because GitHub Actions enforces PR-targeted writes against
-  # the `pull-requests` scope. Without this, peter-evans/create-or-update-comment
-  # silently no-ops on PRs.
-  pull-requests: write
-  issues: write
-  actions: read
-
 jobs:
   publish:
     name: Publish preview & comment
     if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'pull_request'
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      # `pull-requests: write` is required (despite PR comments using the issues
+      # API endpoint) because GitHub Actions enforces PR-targeted writes against
+      # the `pull-requests` scope. Without this, peter-evans/create-or-update-comment
+      # silently no-ops on PRs.
+      pull-requests: write
+      issues: write
+      actions: read
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
           fetch-depth: 0
 
@@ -35,21 +34,33 @@ jobs:
       # commits-to-PRs API on head_sha.
       - name: Resolve trusted PR metadata
         id: pr
-        uses: actions/github-script@v7
+        uses: actions/github-script@f28e40c7f34bde8b3046d885e986cb6290c5673b # v7.1.0
         with:
           script: |
             const headSha = context.payload.workflow_run.head_sha;
             let prNumber = context.payload.workflow_run.pull_requests?.[0]?.number;
 
             if (!prNumber) {
-              const { data: prs } = await github.rest.repos.listPullRequestsAssociatedWithCommit({
+              // workflow_run.pull_requests is empty for fork PRs. The
+              // commits-to-PRs API (listPullRequestsAssociatedWithCommit) also
+              // returns nothing for fork-PR head commits, since they don't live
+              // in a base-repo branch. Look the PR up by its head ref instead,
+              // using the head repo + branch from the trusted event payload.
+              const headOwner = context.payload.workflow_run.head_repository?.owner?.login;
+              const headBranch = context.payload.workflow_run.head_branch;
+              if (!headOwner || !headBranch) {
+                core.setFailed(`Missing head repository/branch in workflow_run payload for head SHA ${headSha}`);
+                return;
+              }
+              const { data: prs } = await github.rest.pulls.list({
                 owner: context.repo.owner,
                 repo: context.repo.repo,
-                commit_sha: headSha,
+                state: 'open',
+                head: `${headOwner}:${headBranch}`,
               });
-              const match = prs.find(p => p.head.sha === headSha && p.state === 'open');
+              const match = prs.find(p => p.head.sha === headSha);
               if (!match) {
-                core.setFailed(`No open PR found for head SHA ${headSha}`);
+                core.setFailed(`No open PR found for ${headOwner}:${headBranch} at head SHA ${headSha}`);
                 return;
               }
               prNumber = match.number;
@@ -85,7 +96,7 @@ jobs:
 
       - name: Download preview artifact
         if: steps.pr.outputs.skip != 'true'
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           name: preview-dist
           path: preview-dist
@@ -256,7 +267,7 @@ jobs:
       - name: Find existing preview comment
         if: steps.pr.outputs.skip != 'true'
         id: find
-        uses: peter-evans/find-comment@v3
+        uses: peter-evans/find-comment@3eae4d37986fb5a8592848f6a574fdf654e61f9e # v3.1.0
         with:
           issue-number: ${{ steps.meta.outputs.pr_number }}
           comment-author: 'github-actions[bot]'
@@ -264,7 +275,7 @@ jobs:
 
       - name: Create or update preview comment
         if: steps.pr.outputs.skip != 'true'
-        uses: peter-evans/create-or-update-comment@v4
+        uses: peter-evans/create-or-update-comment@71345be0265236311c031f5c7866368bd1eff043 # v4.0.0
         with:
           comment-id: ${{ steps.find.outputs.comment-id }}
           issue-number: ${{ steps.meta.outputs.pr_number }}

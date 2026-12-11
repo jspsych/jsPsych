@@ -1,5 +1,33 @@
 # jspsych
 
+## 8.4.0
+
+### Minor Changes
+
+- [#3741](https://github.com/jspsych/jsPsych/pull/3741) [`c0da89493d819abe2120c8a1340b1a4048b11247`](https://github.com/jspsych/jsPsych/commit/c0da89493d819abe2120c8a1340b1a4048b11247) Thanks [@jodeleeuw](https://github.com/jodeleeuw)! - Add the `jsPsych.adaptive` module with `createStaircase()` and `createInterleaved()` for adaptive staircase procedures (n-up/m-down rules, unequal and shrinking step sizes, bounds, stopping rules including discontinue and ceiling rules for span tasks, and interleaved tracks that use the seeded random number generator). Procedures share a common `AdaptiveProcedure` interface, so later procedures (such as QUEST) can be added and interleaved with staircases without changing the existing API.
+
+### Patch Changes
+
+- [#3730](https://github.com/jspsych/jsPsych/pull/3730) [`4a94750ace33e619f65564f0957ae3986fdca939`](https://github.com/jspsych/jsPsych/commit/4a94750ace33e619f65564f0957ae3986fdca939) Thanks [@SohamXYZDev](https://github.com/SohamXYZDev)! - Changes to `trial.data` made in `on_start` are now saved in the trial's data (#3727). This also changes when functions in a trial's `data` parameter are evaluated: they are now called right before the trial starts, like other dynamic parameters, so `on_start` sees their values. Before, they were called after the trial ended, when the data was saved. Values that depend on the response should be added in `on_finish`.
+
+- [#3722](https://github.com/jspsych/jsPsych/pull/3722) [`f764a2b5117528d7d2b211edba48b7dd59a0e7e5`](https://github.com/jspsych/jsPsych/commit/f764a2b5117528d7d2b211edba48b7dd59a0e7e5) Thanks [@rmz-oz](https://github.com/rmz-oz)! - `save_trial_parameters` now works with the parameters that are available in all plugins, such as `css_classes` and `post_trial_gap`. Before, they were ignored with a "Non-existent parameter" warning and their values were not saved to the data.
+
+  Functions passed to these parameters are now called when the trial starts, before `on_start`, so `on_start` and the plugin see their values. Before, they were called when the parameter was used; for example, a function passed to `post_trial_gap` was called after the trial ended.
+
+## 8.3.1
+
+### Patch Changes
+
+- [#3725](https://github.com/jspsych/jsPsych/pull/3725) [`cf3ba827fe65a5aedb95f424575d463fe5eb2a64`](https://github.com/jspsych/jsPsych/commit/cf3ba827fe65a5aedb95f424575d463fe5eb2a64) Thanks [@SohamXYZDev](https://github.com/SohamXYZDev)! - Fix an issue where nested timeline and trial `data` parameters did not override parent timeline `data` parameters (#3714).
+
+## 8.3.0
+
+### Minor Changes
+
+- [#3708](https://github.com/jspsych/jsPsych/pull/3708) [`a69d7ad7aca8a0b0d97c5893ab09a368bd9dda25`](https://github.com/jspsych/jsPsych/commit/a69d7ad7aca8a0b0d97c5893ab09a368bd9dda25) Thanks [@jodeleeuw](https://github.com/jodeleeuw)! - Added a CSS style to jspsych.css that renders `<kbd>` elements (or any element with class "jspsych-key") as a visual keycap. Wrapping a key name in `<kbd>` inside a trial renders it as a keycap, e.g. `Press <kbd>space</kbd> to continue.`
+
+- [#3707](https://github.com/jspsych/jsPsych/pull/3707) [`a9f454ee58fda69173dbaa1ecfa4aa7797920031`](https://github.com/jspsych/jsPsych/commit/a9f454ee58fda69173dbaa1ecfa4aa7797920031) Thanks [@jodeleeuw](https://github.com/jodeleeuw)! - Added the ability to measure how long a response key was held down. The `getKeyboardResponse()` method of the keyboard plugin API gains an optional `wait_for_key_release` option; when true, the `callback_function` fires at key release instead of key press, and its payload includes an `rt_key_duration` field (the press-to-release duration in milliseconds) alongside the usual `key` and `rt`. The five `*-keyboard-response` plugins (html, image, audio, video, canvas) expose a matching `wait_for_key_release` trial parameter (default false) and record the new `rt_key_duration` data field. The release is matched to the press by the physical key (`KeyboardEvent.code`), so changing the shift state while holding a key (which changes `e.key`) does not prevent the release from being detected, and the `key` reported to the callback is always the value from the original keydown event. If the window loses focus while a key is held (a `blur` event), the browser stops delivering the eventual `keyup`; in that case the pending release is resolved with `rt_key_duration: null` (the hold duration cannot be measured) and the held-key state is cleared so it does not leak into the next trial.
+
 ## 8.2.3
 
 ### Patch Changes

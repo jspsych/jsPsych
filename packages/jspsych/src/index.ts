@@ -85,3 +85,14 @@ export type {
   WaitOptions,
 } from "./modules/multiplayer";
 export { MultiplayerError } from "./modules/multiplayer";
+export type {
+  AdaptiveProcedure,
+  AdaptiveSnapshot,
+  StaircaseEstimateOptions,
+  StaircaseConfig,
+  StaircaseHistoryEntry,
+  StaircaseStopRules,
+  StepSize,
+  InterleavedOptions,
+} from "./modules/adaptive";
+export { Staircase, Interleaved } from "./modules/adaptive";
