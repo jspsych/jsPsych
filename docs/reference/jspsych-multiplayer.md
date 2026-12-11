@@ -67,7 +67,7 @@ const round = {
 
 The name must be a non-empty string or a number. `multiplayer_scope: jsPsych.timelineVariable("round")` works on its own when the variable is different in each repetition. If you set `multiplayer_scope` on a timeline rather than a trial, every trial in that timeline uses the same scope.
 
-**The session scope.** Data that must last the whole session, such as a nickname or a role, belongs in the *session scope*. Pass `{ scope: "session" }` to use it during a trial. Outside a trial, calls use the session scope by default. That includes code that runs before `jsPsych.run()`, in `on_timeline_start` or `on_timeline_finish`, in `conditional_function` or `loop_function`, in the experiment's `on_finish`, and in dynamic parameters (functions used as trial parameters), which run just before the trial starts. The trial scope starts when the trial's `on_start` runs and lasts until its `on_finish` has finished.
+**The session scope.** Data that must last the whole session, such as a nickname or a role, belongs in the *session scope*. Pass `{ scope: "session" }` to use it during a trial. Outside a trial, calls use the session scope by default. That includes code that runs before `jsPsych.run()`, in `on_timeline_start` or `on_timeline_finish`, in `conditional_function` or `loop_function`, and in the experiment's `on_finish`. The trial scope starts before the trial's dynamic parameters (functions used as trial parameters) are evaluated, so they, `on_start`, `on_load`, and the plugin all use it, and it lasts until the trial's `on_finish` has finished.
 
 ```javascript
 const nickname = {
@@ -119,7 +119,7 @@ jsPsych.multiplayer.subscribe((data, presence) => {
 await jsPsych.run(timeline);
 ```
 
-When the experiment ends, or `abortExperiment()` is called, every subscription is removed and every pending wait rejects with a `cancelled` error. This happens before the experiment's `on_finish` runs, and the connection stays open, so `on_finish` can still write final data.
+When the experiment ends, or `abortExperiment()` is called, every subscription is removed and every pending wait rejects with a `cancelled` error. This happens before the experiment's `on_finish` runs, and the connection stays open, so `on_finish` can still write final data. A trial that `abortExperiment()` ends still runs its own `on_finish` in its trial scope.
 
 ### Data format
 
@@ -231,7 +231,7 @@ const position = path.at(elapsed);
 
 - **It depends on the backend.** `clockSynced` is `true` when the adapter reports the backend's time. When it is `false`, `now()` is this computer's own clock, and participants' times can disagree. Check the adapter's documentation.
 - **It is as accurate as the backend's estimate,** typically within tens of milliseconds, and messages between participants still take time to arrive. Plan for a small difference, not none.
-- **It never goes backwards.** If the backend corrects its estimate downward, `now()` holds still until it catches up, so durations computed from it are never negative.
+- **It never goes backwards.** If the backend corrects its estimate downward, `now()` holds still until it catches up, so durations computed from it are never negative. This holds across a reconnect too: if the new connection's clock is behind the last time `now()` returned, `now()` holds still until the new clock passes it.
 - **Compute from time, not from counting.** Work out where things are from `now()` each time you draw, rather than counting timer ticks or animation frames. Browsers delay timers and pause animation in background tabs, so counts drift apart between participants.
 
 ### Errors

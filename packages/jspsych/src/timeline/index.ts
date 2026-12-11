@@ -164,6 +164,11 @@ export enum TimelineNodeStatus {
  */
 export interface TimelineNodeDependencies {
   /**
+   * Called when a trial begins, before its parameters are evaluated.
+   */
+  onTrialPreparing: (trial: Trial) => void;
+
+  /**
    * Called at the start of a trial, prior to invoking the plugin's trial method.
    */
   onTrialStart: (trial: Trial) => void;

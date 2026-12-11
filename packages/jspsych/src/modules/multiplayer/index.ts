@@ -96,6 +96,9 @@ export class MultiplayerAPI {
   /** The running trial's scope name, or null between trials. */
   private trialScope: string | null = null;
 
+  /** The latest time now() returned, kept across sessions so it never goes backwards. */
+  private lastNow = -Infinity;
+
   /** The IDs to add to each row of jsPsych's data, or null when not recording them. */
   private recordedIds: Record<string, string> | null = null;
 
@@ -362,7 +365,8 @@ export class MultiplayerAPI {
    * the backend's estimate; otherwise it is this computer's own clock. It never goes backwards.
    */
   now(): number {
-    return this.readable().now();
+    this.lastNow = Math.max(this.lastNow, this.readable().now());
+    return this.lastNow;
   }
 
   /**
@@ -403,6 +407,13 @@ export class MultiplayerAPI {
     trialFinished: () => {
       this.session?.cancelListeners("trial");
       this.trialScope = null;
+    },
+    /**
+     * abortExperiment() was called: end every subscription and wait. A running trial keeps its
+     * scope until its on_finish has run; trialFinished or experimentEnded clears it.
+     */
+    experimentAborted: () => {
+      this.session?.cancelListeners("all");
     },
     /** The experiment finished or was aborted: end every subscription and wait. */
     experimentEnded: () => {

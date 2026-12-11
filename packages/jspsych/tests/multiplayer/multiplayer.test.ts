@@ -1422,6 +1422,20 @@ describe("shared clock", () => {
     expect(api.now()).toBe(1_000_500);
     expect(asked).not.toHaveBeenCalled();
   });
+
+  test("now() doesn't go backwards across a reconnect", async () => {
+    hub.clockOffset = 500;
+    const api = new MultiplayerAPI();
+    await api.connect(new MockAdapter(hub, "p1"));
+    expect(api.now()).toBe(1_000_500);
+    await api.disconnect();
+
+    hub.clockOffset = 300;
+    await api.connect(new MockAdapter(hub, "p1"));
+    expect(api.now()).toBe(1_000_500);
+    jest.advanceTimersByTime(250);
+    expect(api.now()).toBe(1_000_550);
+  });
 });
 
 describe("shared randomness", () => {
@@ -1839,6 +1853,73 @@ describe("scopes", () => {
 });
 
 describe("jsPsych integration", () => {
+  test("a trial aborted while running keeps its scope through its on_finish", async () => {
+    const jsPsych = initJsPsych();
+    await jsPsych.multiplayer.connect(new MockAdapter(hub, "p1"));
+    await jsPsych.multiplayer.update({ name: "Sam" });
+
+    let readInOnFinish: unknown;
+    let wroteInOnFinish = false;
+    const { expectFinished } = await startTimeline(
+      [
+        {
+          type: htmlKeyboardResponse,
+          stimulus: "trial 1",
+          multiplayer_scope: "round-1",
+          on_start: () => {
+            jsPsych.multiplayer.update({ choice: "left" });
+          },
+          on_load: () => jsPsych.abortExperiment("the end"),
+          on_finish: () => {
+            readInOnFinish = jsPsych.multiplayer.getAll();
+            jsPsych.multiplayer.update({ done: true }, { scope: "trial" });
+            wroteInOnFinish = true;
+          },
+        },
+      ],
+      jsPsych
+    );
+    await expectFinished();
+
+    expect(readInOnFinish).toEqual({ p1: { choice: "left" } });
+    expect(wroteInOnFinish).toBe(true);
+    expect(jsPsych.multiplayer.getAll()).toEqual({ p1: { name: "Sam" } });
+  });
+
+  test("parameter functions use the trial's scope", async () => {
+    const jsPsych = initJsPsych();
+    await jsPsych.multiplayer.connect(new MockAdapter(hub, "p1"));
+    const other = await join("p2");
+    await jsPsych.multiplayer.update({ name: "Sam" });
+    other.api[timelineHooks].trialStarted("round-1");
+    await other.api.update({ choice: "right" });
+
+    let readInParameter: unknown;
+    const seen: unknown[] = [];
+    await startTimeline(
+      [
+        {
+          type: htmlKeyboardResponse,
+          multiplayer_scope: "round-1",
+          stimulus: () => {
+            readInParameter = jsPsych.multiplayer.getAll({ scope: "trial" });
+            jsPsych.multiplayer.subscribe((data) => seen.push(data.p2?.choice));
+            return "trial 1";
+          },
+        },
+        { type: htmlKeyboardResponse, stimulus: "trial 2" },
+      ],
+      jsPsych
+    );
+
+    expect(readInParameter).toEqual({ p2: { choice: "right" } });
+    expect(seen).toEqual(["right"]);
+    await pressKey("a");
+    // The subscription ended with its trial
+    await other.api.update({ choice: "left" });
+    expect(seen).toEqual(["right"]);
+  });
+
   test("abortExperiment cancels subscriptions and pending waits", async () => {
     const jsPsych = initJsPsych();
     await jsPsych.multiplayer.connect(new MockAdapter(hub, "p1"));

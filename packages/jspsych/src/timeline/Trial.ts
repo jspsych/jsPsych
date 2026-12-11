@@ -62,6 +62,8 @@ export class Trial extends TimelineNode {
 
   public async run() {
     this.status = TimelineNodeStatus.RUNNING;
+    // Before processParameters(), so parameter functions see the trial's multiplayer scope
+    this.dependencies.onTrialPreparing(this);
     this.processParameters();
 
     this.onStart();

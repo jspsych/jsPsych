@@ -210,7 +210,7 @@ export class JsPsych {
     this.timeline.abort();
     this.pluginAPI.cancelAllKeyboardResponses();
     this.pluginAPI.clearAllTimeouts();
-    this.multiplayer[timelineHooks].experimentEnded();
+    this.multiplayer[timelineHooks].experimentAborted();
     this.finishTrial(data);
   }
 
@@ -403,8 +403,11 @@ export class JsPsych {
   }
 
   private timelineDependencies: TimelineNodeDependencies = {
-    onTrialStart: (trial: Trial) => {
+    onTrialPreparing: (trial: Trial) => {
       this.multiplayer[timelineHooks].trialStarted(trial.getMultiplayerScope());
+    },
+
+    onTrialStart: (trial: Trial) => {
       this.options.on_trial_start(trial.trialObject);
 
       // apply the focus to the element containing the experiment.

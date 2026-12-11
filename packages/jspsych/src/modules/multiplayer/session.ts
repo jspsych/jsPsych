@@ -256,9 +256,6 @@ export class MultiplayerSession {
   /** The backend's clock minus this computer's, in ms, as last reported; 0 when unsynced. */
   private clockOffset = 0;
 
-  /** The latest time now() has returned, so it never goes backwards. */
-  private lastNow = -Infinity;
-
   private currentStatus: ConnectionStatus = "connected";
 
   /** Why the session closed; pending and later waits reject with it. */
@@ -537,8 +534,8 @@ export class MultiplayerSession {
 
   /**
    * The time on the group's shared clock, in ms since 1970. Uses the backend's time when the
-   * adapter reports it, and this computer's clock otherwise. Never goes backwards: if the
-   * backend's estimate moves back, the time holds still until it catches up.
+   * adapter reports it, and this computer's clock otherwise. May go backwards when the backend
+   * corrects its estimate; MultiplayerAPI.now() holds still across that, and across sessions.
    */
   now(): number {
     if (this.clockSynced && !this.isClosed) {
@@ -554,8 +551,7 @@ export class MultiplayerSession {
         this.clockOffset = offset;
       }
     }
-    this.lastNow = Math.max(this.lastNow, Date.now() + this.clockOffset);
-    return this.lastNow;
+    return Date.now() + this.clockOffset;
   }
 
   random(key: string): number {
