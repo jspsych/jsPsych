@@ -669,7 +669,7 @@ If equality sorts the elements into groups, as with the default `equalityTest` o
 
 An error is thrown if there is no order without repeats, for example because more than half of the elements are equal. With tests that don't sort the elements into groups, an error is also thrown if no such order could be found. This can happen if very few exist.
 
-`equalityTest` is called for every pair of elements, so it should be fast and always return the same result for the same elements.
+`equalityTest` is called for every pair of elements, so it should be fast and always return the same result for the same elements. Shuffling takes milliseconds for arrays of a few hundred elements, but can take several seconds for arrays of 2,000 or more.
 
 This returns a shallow copy of the array, i.e. modifications to arrays/objects within this array will affect the original. If this is not desired, consider taking a [`deepCopy`](./jspsych-utils.md#jspsychutilsdeepcopy).
 

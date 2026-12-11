@@ -10,6 +10,7 @@ import { TimelineNode } from "./TimelineNode";
 import { Trial } from "./Trial";
 import { PromiseWrapper } from "./util";
 import {
+  SampleOptions,
   TimelineArray,
   TimelineDescription,
   TimelineNodeDependencies,
@@ -20,6 +21,34 @@ import {
   isTimelineDescription,
   isTrialDescription,
 } from ".";
+
+const sampleTypes = [
+  "custom",
+  "with-replacement",
+  "without-replacement",
+  "fixed-repetitions",
+  "alternate-groups",
+];
+
+/** Applies a timeline's `sample` parameter to the indices of its timeline variables. */
+function sampleOrder(order: number[], sample: SampleOptions): number[] {
+  switch (sample.type) {
+    case "custom":
+      return sample.fn(order);
+
+    case "with-replacement":
+      return sampleWithReplacement(order, sample.size, sample.weights);
+
+    case "without-replacement":
+      return sampleWithoutReplacement(order, sample.size);
+
+    case "fixed-repetitions":
+      return repeat(order, sample.size);
+
+    case "alternate-groups":
+      return shuffleAlternateGroups(sample.groups, sample.randomize_group_order);
+  }
+}
 
 export class Timeline extends TimelineNode {
   public readonly children: TimelineNode[] = [];
@@ -188,34 +217,19 @@ export class Timeline extends TimelineNode {
     const sample = this.description.sample;
 
     if (sample) {
-      switch (sample.type) {
-        case "custom":
-          order = sample.fn(order);
-          break;
-
-        case "with-replacement":
-          order = sampleWithReplacement(order, sample.size, sample.weights);
-          break;
-
-        case "without-replacement":
-          order = sampleWithoutReplacement(order, sample.size);
-          break;
-
-        case "fixed-repetitions":
-          order = repeat(order, sample.size);
-          break;
-
-        case "alternate-groups":
-          order = shuffleAlternateGroups(sample.groups, sample.randomize_group_order);
-          break;
-
-        default:
-          throw new Error(
-            `Invalid type "${
-              // @ts-expect-error TS doesn't have a type for `sample` in this case
-              sample.type
-            }" in timeline sample parameters. Valid options for type are "custom", "with-replacement", "without-replacement", "fixed-repetitions", and "alternate-groups"`
-          );
+      if (!sampleTypes.includes(sample.type)) {
+        throw new Error(
+          `Invalid type "${sample.type}" in timeline sample parameters. Valid options for type are "custom", "with-replacement", "without-replacement", "fixed-repetitions", and "alternate-groups"`
+        );
+      }
+      try {
+        order = sampleOrder(order, sample);
+      } catch (error) {
+        // Errors from user-defined functions are passed on as they are
+        if (sample.type !== "custom" && error instanceof Error) {
+          error.message = `Invalid \`sample\` parameter of type "${sample.type}" in a timeline: ${error.message}`;
+        }
+        throw error;
       }
     }
 
