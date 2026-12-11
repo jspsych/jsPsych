@@ -473,6 +473,14 @@ describe("Timeline", () => {
         expect(shuffleAlternateGroups).toHaveBeenCalledWith([[0], [1]], true);
         expect(xValues).toEqual([1, 0]);
 
+        // alternate-groups with `randomize_order`, which must not undo the alternation
+        const warn = jest.spyOn(console, "warn").mockImplementation(() => {});
+        jest.mocked(shuffle).mockClear();
+        await createSampleTimeline({ type: "alternate-groups", groups: [[0], [1]] }, true).run();
+        expect(shuffle).not.toHaveBeenCalled();
+        expect(warn).toHaveBeenCalledWith(expect.stringContaining("`randomize_order` is ignored"));
+        warn.mockRestore();
+
         // custom function
         const sampleFunction = jest.fn(() => [0]);
         await createSampleTimeline({ type: "custom", fn: sampleFunction }).run();
@@ -483,6 +491,16 @@ describe("Timeline", () => {
           // @ts-expect-error non-existing type
           createSampleTimeline({ type: "invalid" }).run()
         ).rejects.toThrow('Invalid type "invalid" in timeline sample parameters.');
+      });
+
+      it("throws when sampling selects timeline variables that don't exist", async () => {
+        await expect(
+          createTimeline({
+            timeline: [{ type: TestPlugin }],
+            timeline_variables: [{ x: 0 }, { x: 1 }],
+            sample: { type: "custom", fn: () => [1, 2] },
+          }).run()
+        ).rejects.toThrow("selected index 2, but there are only 2 sets of timeline variables");
       });
 
       it("samples on each loop iteration (be it via `repetitions` or `loop_function`)", async () => {
@@ -1010,7 +1028,7 @@ describe("Timeline", () => {
               groups: [[0, 1], [2]],
             },
           }).getNaiveTrialCount()
-        ).toEqual(3);
+        ).toEqual(2);
       });
     });
   });

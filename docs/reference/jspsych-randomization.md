@@ -2,6 +2,8 @@
 
 The jsPsych.randomization module contains methods that are useful for generating random lists of trial variables.
 
+All methods throw an error when their arguments are not valid, such as when a sample is larger than the array it is drawn from or when a weight is missing.
+
 ---
 
 ## jsPsych.randomization.factorial
@@ -14,7 +16,7 @@ jsPsych.randomization.factorial(factors, repetitions, unpack)
 
 | Parameter   | Type    | Description                              |
 | ----------- | ------- | ---------------------------------------- |
-| factors     | object  | The `factors` object should contain a property for each different factor. Each property-factor should have a value of an array, with each element of the array corresponding to a level of the factor. |
+| factors     | object  | The `factors` object should contain a property for each different factor. Each property-factor should have a value of an array, with each element of the array corresponding to a level of the factor. Each factor must have at least one level. |
 | repetitions | integer | The number of times to repeat each unique combination of the factors in the output sample. |
 | unpack      | boolean | If `true` then the output will be an object with a property for each factor in the original `factors` object. The value of each property-factor will be an array containing the levels of the factor in a random order. The order will be consistent across each property-factor (e.g., the first element of each property-factor will specify one unique combination of the factors). If `false`, then the return value will be an array of objects where each property-factor contains only a single value. |
 
@@ -115,6 +117,8 @@ Returns a string of length `length` where each character is randomly selected fr
 
 Generates a random string that is likely to be unique. If length is undefined, then the string length is 32.
 
+*Warning: if you call [`setSeed()`](#jspsychrandomizationsetseed) with the same seed for every participant before generating an ID, then all participants will get the same ID. Generate IDs before calling `setSeed()` in this case.*
+
 ### Example
 
 ```javascript
@@ -146,7 +150,7 @@ An integer
 
 ### Description
 
-Generates a random integer from `lower` to `upper`
+Generates a random integer from `lower` to `upper`, including both. All integers in this range are equally likely. `lower` and `upper` must be integers.
 
 ### Example
 
@@ -157,6 +161,54 @@ console.log(jsPsych.randomization.randomInt(2,4));
 
 ---
 
+## jsPsych.randomization.randomWords
+
+```javascript
+jsPsych.randomization.randomWords(options)
+```
+
+### Parameters
+
+| Parameter | Type    | Description                             |
+| --------- | ------- | --------------------------------------- |
+| options   | object  | An object with the options listed below. Either `exactly` or both `min` and `max` are required. If no object is given, a single word is returned as a string. |
+
+| Option         | Type     | Description                             |
+| -------------- | -------- | --------------------------------------- |
+| exactly        | integer  | The number of strings to generate |
+| min            | integer  | The smallest number of strings to generate |
+| max            | integer  | The largest number of strings to generate |
+| maxLength      | integer  | The largest number of letters per word. Must be at least 2. |
+| wordsPerString | integer  | The number of words in each string. The default is 1. |
+| separator      | string   | The text between the words of a string. The default is a space. |
+| formatter      | function | A function that is called with each word and its index within its string, and returns the text to use instead |
+| join           | string   | If given, the strings are joined into a single string, with this text between them. |
+
+### Return value
+
+An array of strings, or a single string if `join` is given.
+
+### Description
+
+Generates random English words. This is a wrapper for the [random-words package](https://www.npmjs.com/package/random-words). The same word can occur more than once.
+
+### Examples
+
+#### Generate three words
+
+```javascript
+var words = jsPsych.randomization.randomWords({exactly: 3});
+// output: words = ['steady', 'group', 'honor']
+```
+
+#### Generate a string of two to five words
+
+```javascript
+var text = jsPsych.randomization.randomWords({min: 2, max: 5, join: ' '});
+// output: text = 'table drive swept'
+```
+
+---
 
 ## jsPsych.randomization.repeat
 
@@ -168,9 +220,9 @@ jsPsych.randomization.repeat(array, repetitions, unpack)
 
 | Parameter   | Type             | Description                              |
 | ----------- | ---------------- | ---------------------------------------- |
-| array       | array            | The array of values to randomize & repeat. |
+| array       | array            | The array of values to randomize & repeat. A value that is not an array is treated as an array with one element. |
 | repetitions | integer or array | The number of times to repeat each element of the `array` in the final sample. If this parameter is defined as an integer, then each element of `array` is repeated the same number of times. This parameter can also be an array of the same length as `array`, in which case each element of `array` will be repeated the number of times defined in the corresponding position of the `repetitions` array. |
-| unpack      | boolean          | If each element of `array` is an object with an equivalent set of properties, then setting `unpack` to `true` will make the return value an object with a property for each of the unique properties among the elements of the `array`. Each property in the output object will be an array containing the values for that property in the randomized order. The order will be consistent across properties. If this is `false` then the output is just an array containing a randomized order of the original `array` elements. |
+| unpack      | boolean          | If each element of `array` is an object with an equivalent set of properties, then setting `unpack` to `true` will make the return value an object with a property for each of the unique properties among the elements of the `array`. Each property in the output object will be an array containing the values for that property in the randomized order. The order will be consistent across properties. If an element lacks one of the properties, the array for that property will contain `undefined` in its place. If this is `false` then the output is just an array containing a randomized order of the original `array` elements. |
 
 ### Return value
 
@@ -182,7 +234,7 @@ This method takes an array of values and generates a new random order of the arr
 
 If the array elements are objects with the same set of properties, then this method can optionally return a single object where each property is a randomized order of the properties defined in the original set of objects. This is useful for randomizing sets of parameters that are used to define a jsPsych block.
 
-This returns a shallow copy of the array, i.e. modifications to arrays/objects within this array will affect the original. If this is not desired, consider taking a [`deepCopy`](./jspsych-utils.md#jspsychutilsdeepcopy).
+Elements that are arrays or plain objects are copied, so that each repetition is a separate array or object. These are shallow copies, i.e. modifications to arrays/objects nested within an element will affect the original and its other repetitions. Any other elements, such as dates or DOM elements, are not copied. If you need independent copies of nested values, consider taking a [`deepCopy`](./jspsych-utils.md#jspsychutilsdeepcopy).
 
 ### Examples
 
@@ -312,7 +364,7 @@ jsPsych.randomization.sampleExGaussian(mean, standard_deviation, rate, positive=
 | mean       | number   | Mean of the normal distribution component of the exGaussian |
 | standard_deviation | number | Standard deviation of the normal distribution component of the exGaussian |
 | rate    | number   | Rate of the exponential distribution component of the exGaussian |
-| positive | bool | If `true` sample will be constrained to > 0.
+| positive | bool | If `true` sample will be constrained to > 0. An error is thrown if the other parameters make positive values next to impossible. |
 
 ### Return value
 
@@ -342,7 +394,7 @@ jsPsych.randomization.sampleExponential(rate)
 
 | Parameter  | Type    | Description                              |
 | ---------- | ------- | ---------------------------------------- |
-| rate    | number   | Rate of the exponential distribution |
+| rate    | number   | Rate of the exponential distribution. Must be greater than 0. The mean of the distribution is `1 / rate`. |
 
 ### Return value
 
@@ -406,7 +458,7 @@ jsPsych.randomization.sampleWithReplacement(array, sampleSize, weights)
 | ---------- | ------- | ---------------------------------------- |
 | array      | array   | The array of values to sample from       |
 | sampleSize | numeric | The number of samples to draw            |
-| weights    | array   | The relative weight of each element in `array`. This array is normalized, so the values do not need to sum to 1. The length must match the length of `array`. |
+| weights    | array   | The relative weight of each element in `array`. This array is normalized, so the values do not need to sum to 1. The length must match the length of `array`. Weights can't be negative, and at least one must be greater than 0. Elements with a weight of 0 are never drawn. |
 
 ### Return value
 
@@ -496,12 +548,16 @@ It uses the [seedrandom package](https://www.npmjs.com/package/seedrandom).
 Note that calling `setSeed()` will change how `Math.random()` behaves for the entire document. 
 If you have non-jsPsych components on the page that use `Math.random()` they will be affected.
 
-Using `setSeed()` without passing in a seed will generate a random 32-bit seed.
+Using `setSeed()` without passing in a seed (or with `null` or `undefined`) will generate a random seed.
 The seed value will be returned from the function call, allowing you to save it in the data for the experiment if needed.
+
+The same seed only produces the same random values as long as the version of jsPsych stays the same. New versions may use the random numbers differently.
+
+*Warning: with a fixed seed, every participant gets the same "random" values. This includes condition assignments and IDs generated with [`randomID()`](#jspsychrandomizationrandomid).*
 
 ### Examples
 
-#### Use a random 32-bit seed and save to data
+#### Use a random seed and save to data
 
 ```javascript
 const seed = jsPsych.randomization.setSeed();
@@ -552,6 +608,42 @@ var shuffledArray = jsPsych.randomization.shuffle(myArray);
 
 ---
 
+## jsPsych.randomization.shuffleAlternateGroups
+
+```javascript
+jsPsych.randomization.shuffleAlternateGroups(groups, randomize_group_order)
+```
+
+### Parameters
+
+| Parameter             | Type    | Description                              |
+| --------------------- | ------- | ---------------------------------------- |
+| groups                | array   | An array of arrays. Each inner array contains the elements of one group. |
+| randomize_group_order | boolean | If `true`, the order in which the groups alternate is random. If `false` (the default), it is the order of `groups`. |
+
+### Return value
+
+An array in which the elements of the groups alternate.
+
+### Description
+
+Shuffles the elements of each group, and then takes one element from each group in turn. The order in which the groups alternate is the same throughout the array.
+
+The groups should have the same length. If they don't, the alternation ends when the shortest group runs out. The remaining elements of the other groups are left out, and a warning is logged to the console.
+
+### Examples
+
+#### Alternate between two groups
+
+```javascript
+var faces = ['face1.jpg', 'face2.jpg', 'face3.jpg'];
+var houses = ['house1.jpg', 'house2.jpg', 'house3.jpg'];
+var order = jsPsych.randomization.shuffleAlternateGroups([faces, houses]);
+// output: order = ['face2.jpg', 'house3.jpg', 'face1.jpg', 'house1.jpg', 'face3.jpg', 'house2.jpg']
+```
+
+---
+
 ## jsPsych.randomization.shuffleNoRepeats
 
 ```javascript
@@ -563,7 +655,7 @@ jsPsych.randomization.shuffleNoRepeats(array, equalityTest)
 | Parameter    | Type     | Description                              |
 | ------------ | -------- | ---------------------------------------- |
 | array        | array    | The array of values to shuffle           |
-| equalityTest | function | A function to use to evaluate the equality of neighbors in the array. The function should accept two parameters, which are the two elements to be tested. It should return `true` if they are equal and `false` if not. The default function, if none is specified, is to use the `===` operator. This will work for primitive values, but fail for Objects and Arrays. An example function is given below in the examples. |
+| equalityTest | function | A function to use to evaluate the equality of neighbors in the array. The function should accept two parameters, which are the two elements to be tested. It should return `true` if they are equal and `false` if not. The first parameter is the element that would directly precede the second, so the function can also rule out neighbors in one order only. The default function, if none is specified, is to use the `===` operator. This will work for primitive values, but fail for Objects and Arrays. An example function is given below in the examples. |
 
 ### Return value
 
@@ -573,9 +665,13 @@ Returns an array with the same elements as the input array in a random order, wi
 
 Shuffle an array, ensuring that neighboring elements in the array are different.
 
-This returns a shallow copy of the array, i.e. modifications to arrays/objects within this array will affect the original. If this is not desired, consider taking a [`deepCopy`](./jspsych-utils.md#jspsychutilsdeepcopy).
+If equality sorts the elements into groups, as with the default `equalityTest` or a test like "has the same color", then all orders without repeats are equally likely. With other tests, like "has the same color *or* the same word", the order is drawn with an algorithm that makes all orders without repeats approximately equally likely.
 
-*Warning: if you provide an array that has very few valid permutations with no neighboring elements, then this method will fail and cause the browser to hang.*
+An error is thrown if there is no order without repeats, for example because more than half of the elements are equal. With tests that don't sort the elements into groups, an error is also thrown if no such order could be found. This can happen if very few exist.
+
+`equalityTest` is called for every pair of elements, so it should be fast and always return the same result for the same elements. Shuffling takes milliseconds for arrays of a few hundred elements, but can take several seconds for arrays of 2,000 or more.
+
+This returns a shallow copy of the array, i.e. modifications to arrays/objects within this array will affect the original. If this is not desired, consider taking a [`deepCopy`](./jspsych-utils.md#jspsychutilsdeepcopy).
 
 ### Examples
 

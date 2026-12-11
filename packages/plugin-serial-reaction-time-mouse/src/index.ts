@@ -306,10 +306,17 @@ class SerialReactionTimeMousePlugin implements JsPsychPlugin<Info> {
   private create_simulation_data(trial: TrialType<Info>, simulation_options) {
     let response = this.jsPsych.utils.deepCopy(trial.target);
     if (trial.allow_nontarget_responses && this.jsPsych.randomization.sampleBernoulli(0.8) !== 1) {
-      while (response[0] == trial.target[0] && response[1] == trial.target[1]) {
-        response[0] == this.jsPsych.randomization.randomInt(0, trial.grid.length);
-        //@ts-ignore array typing is not quite right
-        response[1] == this.jsPsych.randomization.randomInt(0, trial.grid[response[0]].length);
+      const nontargets = [];
+      // The parameter type of `grid` doesn't express that it is a nested array
+      (trial.grid as unknown as number[][]).forEach((row, r) =>
+        row.forEach((has_square, c) => {
+          if (has_square && !(r == trial.target[0] && c == trial.target[1])) {
+            nontargets.push([r, c]);
+          }
+        })
+      );
+      if (nontargets.length > 0) {
+        response = this.jsPsych.randomization.sampleWithoutReplacement(nontargets, 1)[0];
       }
     }
 
