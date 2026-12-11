@@ -186,7 +186,8 @@ class HtmlAudioResponsePlugin implements JsPsychPlugin<Info> {
       this.audio_url = URL.createObjectURL(data);
       const reader = new FileReader();
       reader.addEventListener("load", () => {
-        const base64 = (reader.result as string).split(",")[1];
+        // Split on the base64 marker, as the MIME type can contain commas (e.g. audio/webm;codecs=opus,pcm).
+        const base64 = (reader.result as string).split(";base64,")[1];
         this.response = base64;
         this.load_resolver();
       });
