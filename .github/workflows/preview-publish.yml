@@ -76,9 +76,8 @@ jobs:
             }
 
             // Guard against the close/build race: if the PR was closed while
-            // preview-build was running, preview-cleanup may have already deleted
-            // the preview branch. Re-creating it here would orphan a branch with
-            // no further cleanup trigger.
+            // preview-build was running, don't publish a preview for it. (The
+            // scheduled preview-cleanup would delete such a branch eventually.)
             const { data: pr } = await github.rest.pulls.get({
               owner: context.repo.owner,
               repo: context.repo.repo,

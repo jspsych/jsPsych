@@ -1,34 +1,56 @@
 name: preview-cleanup
 
-# Uses pull_request_target so fork PR closes also have write access to the
-# base repo (the GITHUB_TOKEN for the plain `pull_request` event is read-only
-# on fork PRs regardless of declared permissions). Safe here because we never
-# check out or run PR code -- the job only deletes a ref by a number derived
-# from the trusted event payload.
+# Deletes the preview/pr-<N> branches that preview-publish creates, once PR <N>
+# has been closed for GRACE_DAYS. It runs on a schedule rather than when a PR
+# closes: the close event for fork PRs needs pull_request_target, which GitHub
+# restricts on public repositories. The grace period keeps a preview usable for
+# a while after its PR closes, for example by a sibling repo that pins it until
+# it can move to a release.
 on:
-  pull_request_target:
-    types: [closed]
-    branches:
-      - main
+  schedule:
+    - cron: '17 6 * * *'
+  workflow_dispatch:
 
 jobs:
   cleanup:
-    name: Delete preview branch
+    name: Delete preview branches of closed PRs
     runs-on: ubuntu-latest
     permissions:
       contents: write
+      pull-requests: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+      GRACE_DAYS: 7
     steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
-
-      - name: Delete preview branch
-        env:
-          PR_NUMBER: ${{ github.event.pull_request.number }}
+      - name: Delete preview branches
         run: |
           set -euo pipefail
-          branch="preview/pr-${PR_NUMBER}"
-          if git ls-remote --exit-code --heads origin "$branch" >/dev/null 2>&1; then
-            git push origin --delete "$branch"
-            echo "Deleted $branch"
-          else
-            echo "No preview branch to delete ($branch)"
+          cutoff=$(date -u -d "-${GRACE_DAYS} days" +%s)
+          refs=$(gh api --paginate "repos/${REPO}/git/matching-refs/heads/preview/pr-" --jq '.[].ref')
+          if [ -z "$refs" ]; then
+            echo "No preview branches"
+            exit 0
           fi
+          for ref in $refs; do
+            branch="${ref#refs/heads/}"
+            number="${branch#preview/pr-}"
+            if ! [[ "$number" =~ ^[1-9][0-9]*$ ]]; then
+              echo "Skipping $branch: not preview/pr-<number>"
+              continue
+            fi
+            if ! closed_at=$(gh api "repos/${REPO}/pulls/${number}" --jq '.closed_at // ""'); then
+              echo "Skipping $branch: couldn't read PR #${number}"
+              continue
+            fi
+            if [ -z "$closed_at" ]; then
+              echo "Keeping $branch: PR #${number} is open"
+              continue
+            fi
+            if [ "$(date -u -d "$closed_at" +%s)" -gt "$cutoff" ]; then
+              echo "Keeping $branch: PR #${number} closed less than ${GRACE_DAYS} days ago (${closed_at})"
+              continue
+            fi
+            gh api -X DELETE "repos/${REPO}/git/refs/heads/${branch}"
+            echo "Deleted $branch (PR #${number} closed ${closed_at})"
+          done
