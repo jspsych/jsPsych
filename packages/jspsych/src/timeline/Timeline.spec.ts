@@ -1005,11 +1005,11 @@ describe("Timeline", () => {
       });
 
       it("handles `shuffle-with-constraints` sampling", async () => {
-        const getCount = (size?: number) =>
+        const getCount = (repetitions?: number) =>
           createTimeline({
             timeline: [{ type: TestPlugin }],
             timeline_variables: [{}, {}],
-            sample: { type: "shuffle-with-constraints", constraints: [], size },
+            sample: { type: "shuffle-with-constraints", constraints: [], repetitions },
           }).getNaiveTrialCount();
 
         expect(getCount()).toEqual(2);

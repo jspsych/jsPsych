@@ -227,14 +227,14 @@ There are also sampling methods that can be used to select a set of trials from 
 Sampling is declared by creating a `sample` parameter. 
 The `sample` parameter is given an object of arguments. 
 The `type` parameter in this object controls the type of sampling that is done. 
-The `size` parameter is required for the types that use it, except for `"shuffle-with-constraints"`.
+The `size` parameter is required for the types that use it.
 Valid values for `type` are:
 
 * `"with-replacement"`: Sample `size` items from the timeline variables with the possibility of choosing the same item multiple time.
 * `"without-replacement"`: Sample `size` items from timeline variables, with each item being selected a maximum of 1 time.
 * `"fixed-repetitions"`: Repeat each item in the timeline variables `size` times, in a random order. Unlike using the `repetitions` parameter, this method allows for consecutive trials to use the same timeline variable set.
 * `"alternate-groups"`: Sample in an alternating order based on a declared group membership. Groups are defined by the `groups` parameter. This parameter takes an array of arrays, where each inner array is a group and the items in the inner array are the indices of the timeline variables in the `timeline_variables` array that belong to that group.
-* `"shuffle-with-constraints"`: Repeat each item in the timeline variables `size` times (once by default), in a random order that follows the rules in the `constraints` parameter, such as "no more than three trials of the same condition in a row".
+* `"shuffle-with-constraints"`: Repeat each item in the timeline variables `repetitions` times (once by default), in a random order that follows the rules in the `constraints` parameter, such as "no more than three trials of the same condition in a row".
 * `"custom"`: Write a function that returns a custom order of the timeline variables.
 
 #### Sampling with replacement
@@ -361,7 +361,7 @@ const stroop_procedure = {
 	],
 	sample: {
 		type: 'shuffle-with-constraints',
-		size: 5,
+		repetitions: 5,
 		constraints: [
 			{ by: 'condition', max_run: 3 },
 			{ by: 'word', max_run: 1 }
@@ -373,6 +373,8 @@ const stroop_procedure = {
 Each constraint has either `max_run`, the largest number of trials with the same value in a row, or `min_distance`, the smallest number of positions between trials with the same value.
 `by` is the name of the timeline variable to compare, or a function that is called with an object of timeline variables and returns the value to compare. If you leave it out, the constraint applies to repetitions of the same set of timeline variables.
 See [`jsPsych.randomization.shuffleWithConstraints()`](../reference/jspsych-randomization.md#jspsychrandomizationshufflewithconstraints) for details.
+
+The `repetitions` parameter inside `sample` sets how many times each set of timeline variables appears (once by default). All of these trials are shuffled together, so the constraints hold for the whole sequence. In contrast, the `repetitions` parameter of the timeline runs the whole timeline again with a new order, and the constraints don't apply across the boundary between one repetition and the next.
 
 `randomize_order` is ignored with this type of sampling, because it would break the constraints.
 

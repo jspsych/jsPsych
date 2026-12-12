@@ -103,7 +103,11 @@ describe("sampling of timeline variables", () => {
   ])("satisfies constraints that use %s", async (_, by) => {
     const order = await runTimeline({
       timeline_variables: [0, 1, 2, 3, 4, 5].map((i) => ({ i, parity: i % 2 })),
-      sample: { type: "shuffle-with-constraints", size: 3, constraints: [{ by, max_run: 2 }] },
+      sample: {
+        type: "shuffle-with-constraints",
+        repetitions: 3,
+        constraints: [{ by, max_run: 2 }],
+      },
       randomize_order: true,
     });
     expect([...order].sort()).toEqual([0, 1, 2, 3, 4, 5].flatMap((i) => [i, i, i]));
@@ -113,7 +117,11 @@ describe("sampling of timeline variables", () => {
 
   test("compares the sets of timeline variables if a constraint has no `by`", async () => {
     const order = await runTimeline({
-      sample: { type: "shuffle-with-constraints", size: 4, constraints: [{ min_distance: 4 }] },
+      sample: {
+        type: "shuffle-with-constraints",
+        repetitions: 4,
+        constraints: [{ min_distance: 4 }],
+      },
     });
     expect(order).toHaveLength(24);
     expect(order.some((x, i) => order.slice(i + 1, i + 4).includes(x))).toBe(false);
@@ -128,6 +136,9 @@ describe("sampling of timeline variables", () => {
         sample: { type: "shuffle-with-constraints", constraints: [{ by: "typo", max_run: 1 }] },
       })
     ).rejects.toThrow('none of them has the property "typo"');
+    await expect(
+      runTimeline({ sample: { type: "shuffle-with-constraints", size: 2, constraints: [] } })
+    ).rejects.toThrow("use `repetitions` instead of `size`");
   });
 
   test("rejects groups with indices that don't exist", async () => {

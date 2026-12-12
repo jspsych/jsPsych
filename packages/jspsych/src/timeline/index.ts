@@ -91,7 +91,7 @@ export type SampleOptions =
       type: "shuffle-with-constraints";
       constraints: ShuffleConstraint<Record<string, any>>[];
       /** How many times to repeat each set of timeline variables. Defaults to 1. */
-      size?: number;
+      repetitions?: number;
       max_attempts?: number;
     }
   | { type: "custom"; fn: (ids: number[]) => number[] };

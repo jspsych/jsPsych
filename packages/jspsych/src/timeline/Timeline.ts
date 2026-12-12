@@ -55,8 +55,11 @@ function sampleOrder(
       return shuffleAlternateGroups(sample.groups, sample.randomize_group_order);
 
     case "shuffle-with-constraints": {
+      if ("size" in sample) {
+        throw new Error("use `repetitions` instead of `size` to set how often each item appears.");
+      }
       // The constraints are about the timeline variables, not their indices
-      const items = repeat(order, sample.size ?? 1).map(
+      const items = repeat(order, sample.repetitions ?? 1).map(
         (index: number) => timelineVariables[index]
       );
       const toIndex = (item: Record<string, any>) => timelineVariables.indexOf(item);
@@ -362,7 +365,7 @@ export class Timeline extends TimelineNode {
             break;
 
           case "shuffle-with-constraints":
-            conditionCount *= description.sample.size ?? 1;
+            conditionCount *= description.sample.repetitions ?? 1;
             break;
 
           case "alternate-groups":
