@@ -589,6 +589,8 @@ describe("shuffleWithConstraints", () => {
     expect(shuffleWith({ by: "b", max_run: 1 })).toThrow('none of them has the property "b"');
     expect(shuffleWith({ by: 1, max_run: 1 })).toThrow("by must be the name of a property or");
     expect(shuffleWith(null)).toThrow("constraints[0] must be an object");
+    expect(shuffleWith({ max_run: 1 })).toThrow("but got an object. Use `by` to choose");
+    expect(shuffleWith({ by: () => [1], max_run: 1 })).toThrow("but got an array. Use `by`");
     expect(() => shuffleWithConstraints([1], { max_run: 1 } as any)).toThrow("must be an array");
     expect(() => shuffleWithConstraints([1], [], 0)).toThrow("max_attempts must be a positive");
   });

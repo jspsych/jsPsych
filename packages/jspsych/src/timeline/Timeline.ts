@@ -59,9 +59,13 @@ function sampleOrder(
       const items = repeat(order, sample.size ?? 1).map(
         (index: number) => timelineVariables[index]
       );
-      return shuffleWithConstraints(items, sample.constraints, sample.max_attempts).map((item) =>
-        timelineVariables.indexOf(item)
-      );
+      const toIndex = (item: Record<string, any>) => timelineVariables.indexOf(item);
+      const constraints = Array.isArray(sample.constraints)
+        ? sample.constraints.map((constraint) =>
+            constraint && constraint.by === undefined ? { ...constraint, by: toIndex } : constraint
+          )
+        : sample.constraints;
+      return shuffleWithConstraints(items, constraints, sample.max_attempts).map(toIndex);
     }
   }
 }

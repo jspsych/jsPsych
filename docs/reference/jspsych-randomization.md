@@ -721,7 +721,7 @@ Each constraint is an object with either `max_run` or `min_distance`:
 
 | Property     | Type               | Description                              |
 | ------------ | ------------------ | ---------------------------------------- |
-| by           | string or function | What to compare. This is the name of a property of the elements, or a function that is called with an element and returns the value to compare. If it is left out, the elements themselves are compared. Values are compared like with `===`. The constraint doesn't apply to elements for which the value is `null` or `undefined`. |
+| by           | string or function | What to compare. This is the name of a property of the elements, or a function that is called with an element and returns the value to compare. If it is left out, the elements themselves are compared. Values are compared like with `===`, and can't be objects or arrays. The constraint doesn't apply to elements for which the value is `null` or `undefined`. |
 | max_run      | integer            | How many elements with the same value may directly follow each other. |
 | min_distance | integer            | How many positions apart elements with the same value must at least be. With `2`, they can't be neighbors. With `4`, there must be at least three other elements between them. |
 
@@ -737,7 +737,7 @@ The order is drawn with an algorithm that makes all valid orders approximately e
 
 An error is thrown if the constraints can't be satisfied, or if no valid order was found. This can happen if several constraints contradict each other, or if they are so strict that almost no valid orders exist.
 
-This typically takes less than a fifth of a second for a few hundred elements, but can take a few seconds for constraints that are very hard to satisfy.
+This typically takes less than a fifth of a second for a few hundred elements, but can take a few seconds for constraints that are very hard to satisfy. If no valid order is found, it can take ten seconds or more until the error is thrown, depending on `max_attempts`. The page is unresponsive during this time, so test your constraints before collecting data.
 
 To shuffle the trials of a timeline, you can use the [`constrained` sampling method](../overview/timeline.md#constrained-random-orders) instead.
 
@@ -757,19 +757,27 @@ var order = jsPsych.randomization.shuffleWithConstraints(trials, [
 #### Combine several constraints
 
 ```javascript
+var trials = jsPsych.randomization.factorial({
+  condition: ['congruent', 'incongruent'],
+  word: ['red', 'green', 'blue', 'yellow', 'purple', 'orange', 'brown', 'pink']
+}, 3);
+
 // No more than three trials of the same condition in a row,
-// and at least four other trials before a word is shown again
+// and at least three other trials before a word is shown again
 var order = jsPsych.randomization.shuffleWithConstraints(trials, [
   { by: 'condition', max_run: 3 },
-  { by: 'word', min_distance: 5 }
+  { by: 'word', min_distance: 4 }
 ]);
 ```
 
 #### Spread out attention checks
 
 ```javascript
-// The function returns null for all other trials, so that they can be in any order
-var order = jsPsych.randomization.shuffleWithConstraints(trials, [
-  { by: function(trial) { return trial.is_attention_check ? 'check' : null }, min_distance: 25 }
+var regular_trials = jsPsych.randomization.repeat([{ stimulus: 'A' }, { stimulus: 'B' }], 50);
+var check_trials = jsPsych.randomization.repeat([{ stimulus: 'Press X', is_attention_check: true }], 4);
+
+// The constraint only applies to trials that have the property, so all others can be in any order
+var order = jsPsych.randomization.shuffleWithConstraints([...regular_trials, ...check_trials], [
+  { by: 'is_attention_check', min_distance: 20 }
 ]);
 ```

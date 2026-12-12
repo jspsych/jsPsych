@@ -346,7 +346,7 @@ const face_name_procedure = {
 
 #### Constrained random orders
 
-This `sample` parameter shows each trial five times, with no more than three trials of the same condition in a row, and at least two other trials before the same word is shown again.
+This `sample` parameter shows each trial five times, with no more than three trials of the same condition in a row, and never the same word twice in a row.
 
 ```javascript
 const stroop_procedure = {
@@ -364,7 +364,7 @@ const stroop_procedure = {
 		size: 5,
 		constraints: [
 			{ by: 'condition', max_run: 3 },
-			{ by: 'word', min_distance: 3 }
+			{ by: 'word', max_run: 1 }
 		]
 	}
 }

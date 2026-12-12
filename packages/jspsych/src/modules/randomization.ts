@@ -184,7 +184,7 @@ export function shuffleNoRepeats<T>(
 export interface ShuffleConstraint<T = any> {
   /**
    * The value to compare: the name of a property of the items, or a function that returns the value
-   * for an item. Defaults to the item itself. The constraint doesn't apply to items for which this is
+   * for an item. Defaults to the item itself. The values can't be objects. The constraint doesn't apply to items for which this is
    * `null` or `undefined`.
    */
   by?: string | ((item: T) => unknown);
@@ -268,6 +268,14 @@ function resolveConstraint<T>(
       by === undefined ? item : typeof by === "function" ? by(item) : (item as any)?.[by];
     if (value === undefined || value === null) {
       return -1;
+    }
+    // Objects with the same content are still different values, e.g. the copies that `repeat()`
+    // makes, so the constraint would have no effect
+    if (typeof value === "object") {
+      throw new TypeError(
+        `${method}(): ${name} must compare strings, numbers, or other simple values, but got ` +
+          `${describe(value)}. Use \`by\` to choose what to compare.`
+      );
     }
     if (!ids.has(value)) {
       ids.set(value, ids.size);
