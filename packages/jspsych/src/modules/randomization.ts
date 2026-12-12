@@ -130,11 +130,14 @@ export function shuffle<T>(array: Array<T>) {
  * @param arr The array to shuffle
  * @param equalityTest Called with two items, the first of which would directly precede the second.
  * Returns `true` if they must not be neighbors in this order. Defaults to `===`.
+ * @param max_attempts How many times to search for an order without repeats, each time from a new
+ * random order, before giving up. Only matters if equality doesn't sort the items into groups.
  * @throws If there is no order without repeats
  */
 export function shuffleNoRepeats<T>(
   arr: Array<T>,
-  equalityTest: (a: T, b: T) => boolean = (a, b) => a === b
+  equalityTest: (a: T, b: T) => boolean = (a, b) => a === b,
+  max_attempts = 3
 ) {
   assertArray(arr, "the first argument", "shuffleNoRepeats");
   if (typeof equalityTest !== "function") {
@@ -145,7 +148,16 @@ export function shuffleNoRepeats<T>(
     );
   }
 
-  const order = randomOrderWithoutConflicts(arr.length, (a, b) => equalityTest(arr[a], arr[b]));
+  assertCount(max_attempts, "max_attempts", "shuffleNoRepeats");
+  if (max_attempts === 0) {
+    throw new RangeError("shuffleNoRepeats(): max_attempts must be at least 1.");
+  }
+
+  const order = randomOrderWithoutConflicts(
+    arr.length,
+    (a, b) => equalityTest(arr[a], arr[b]),
+    max_attempts
+  );
   if (order === null) {
     throw new Error(
       "shuffleNoRepeats(): could not find an order of the array without repeating neighbors. " +

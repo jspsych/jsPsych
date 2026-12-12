@@ -16,7 +16,7 @@
 const BURN_IN_SWEEPS = 1000;
 /** Steps per item between looks at the chain's state after that. */
 const CHECK_SWEEPS = 50;
-/** How many times to look for a valid order before giving up. */
+/** How many times to look for a valid order before an attempt fails. */
 const MAX_CHECKS = 400;
 /** Conflicts get more costly each time this many looks in a row have found no valid order. */
 const CHECKS_PER_PENALTY = 20;
@@ -25,12 +25,15 @@ const CHECKS_PER_PENALTY = 20;
  * Draws a random order of the integers 0 to `n - 1` in which `conflicts(a, b)` is false for each `a`
  * that is directly followed by `b`.
  *
+ * @param maxAttempts How many times to run the Markov chain, each time from a new random order, until
+ * it finds a valid order. Has no effect if the conflicts form groups, where one attempt is enough.
  * @returns The order, or `null` if there is none (or, for conflicts that don't form groups, if none
  * was found).
  */
 export function randomOrderWithoutConflicts(
   n: number,
-  conflicts: (a: number, b: number) => boolean
+  conflicts: (a: number, b: number) => boolean,
+  maxAttempts: number
 ): number[] | null {
   const matrix = new Uint8Array(n * n);
   for (let a = 0; a < n; a++) {
@@ -40,7 +43,16 @@ export function randomOrderWithoutConflicts(
   }
 
   const groups = findGroups(n, matrix);
-  return groups ? sampleGroupedOrder(groups) : sampleOrderByMarkovChain(n, matrix);
+  if (groups) {
+    return sampleGroupedOrder(groups);
+  }
+  for (let attempt = 0; attempt < maxAttempts; attempt++) {
+    const order = sampleOrderByMarkovChain(n, matrix);
+    if (order) {
+      return order;
+    }
+  }
+  return null;
 }
 
 /** The groups that the conflicts sort the items into, or `null` if they don't form groups. */

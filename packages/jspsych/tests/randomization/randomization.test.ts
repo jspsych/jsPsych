@@ -456,7 +456,25 @@ describe("shuffleNoRepeats distribution", () => {
     );
   });
 
+  test("searches for a valid order `max_attempts` times", () => {
+    const impossible = ["rr", "rg", "gr", "gg"];
+    const countRandomNumbers = (max_attempts?: number) => {
+      setSeed("jspsych");
+      const random = jest.spyOn(Math, "random");
+      expect(() => shuffleNoRepeats(impossible, shareColorOrWord, max_attempts)).toThrow(
+        "could not find an order"
+      );
+      return random.mock.calls.length;
+    };
+
+    const once = countRandomNumbers(1);
+    expect(countRandomNumbers(5) / once).toBeCloseTo(5, 0);
+    expect(countRandomNumbers() / once).toBeCloseTo(3, 0);
+  });
+
   test("throws if the arguments are not valid", () => {
+    expect(() => shuffleNoRepeats(["a", "b"], undefined, 0)).toThrow("must be at least 1");
+    expect(() => shuffleNoRepeats(["a", "b"], undefined, 1.5)).toThrow("non-negative integer");
     expect(() => shuffleNoRepeats("ab" as any)).toThrow("must be an array");
     expect(() => shuffleNoRepeats(["a", "b"], "color" as any)).toThrow("must be a function");
   });

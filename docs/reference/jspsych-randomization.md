@@ -647,7 +647,7 @@ var order = jsPsych.randomization.shuffleAlternateGroups([faces, houses]);
 ## jsPsych.randomization.shuffleNoRepeats
 
 ```javascript
-jsPsych.randomization.shuffleNoRepeats(array, equalityTest)
+jsPsych.randomization.shuffleNoRepeats(array, equalityTest, max_attempts)
 ```
 
 ### Parameters
@@ -656,6 +656,7 @@ jsPsych.randomization.shuffleNoRepeats(array, equalityTest)
 | ------------ | -------- | ---------------------------------------- |
 | array        | array    | The array of values to shuffle           |
 | equalityTest | function | A function to use to evaluate the equality of neighbors in the array. The function should accept two parameters, which are the two elements to be tested. It should return `true` if they are equal and `false` if not. The first parameter is the element that would directly precede the second, so the function can also rule out neighbors in one order only. The default function, if none is specified, is to use the `===` operator. This will work for primitive values, but fail for Objects and Arrays. An example function is given below in the examples. |
+| max_attempts | integer  | How many times to search for an order without repeats, each time starting from a new random order, before throwing an error. The default is 3. This only matters if `equalityTest` doesn't sort the elements into groups (see below). |
 
 ### Return value
 
@@ -667,7 +668,7 @@ Shuffle an array, ensuring that neighboring elements in the array are different.
 
 If equality sorts the elements into groups, as with the default `equalityTest` or a test like "has the same color", then all orders without repeats are equally likely. With other tests, like "has the same color *or* the same word", the order is drawn with an algorithm that makes all orders without repeats approximately equally likely.
 
-An error is thrown if there is no order without repeats, for example because more than half of the elements are equal. With tests that don't sort the elements into groups, an error is also thrown if no such order could be found. This can happen if very few exist.
+An error is thrown if there is no order without repeats, for example because more than half of the elements are equal. With tests that don't sort the elements into groups, an error is also thrown if no such order could be found. This is very unlikely unless the constraints are so tight that almost no valid orders exist. In that case, you can increase `max_attempts`, at the cost of a longer wait if there is no valid order.
 
 `equalityTest` is called for every pair of elements, so it should be fast and always return the same result for the same elements. Shuffling takes milliseconds for arrays of a few hundred elements, but can take several seconds for arrays of 2,000 or more.
 
