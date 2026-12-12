@@ -88,7 +88,7 @@ export type SampleOptions =
   | { type: "fixed-repetitions"; size: number }
   | { type: "alternate-groups"; groups: number[][]; randomize_group_order?: boolean }
   | {
-      type: "constrained";
+      type: "shuffle-with-constraints";
       constraints: ShuffleConstraint<Record<string, any>>[];
       /** How many times to repeat each set of timeline variables. Defaults to 1. */
       size?: number;

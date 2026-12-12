@@ -739,7 +739,7 @@ An error is thrown if the constraints can't be satisfied, or if no valid order w
 
 This typically takes less than a fifth of a second for a few hundred elements, but can take a few seconds for constraints that are very hard to satisfy. If no valid order is found, it can take ten seconds or more until the error is thrown, depending on `max_attempts`. The page is unresponsive during this time, so test your constraints before collecting data.
 
-To shuffle the trials of a timeline, you can use the [`constrained` sampling method](../overview/timeline.md#constrained-random-orders) instead.
+To shuffle the trials of a timeline, you can use the [`shuffle-with-constraints` sampling method](../overview/timeline.md#shuffling-with-constraints) instead.
 
 This returns a shallow copy of the array, i.e. modifications to arrays/objects within this array will affect the original. If this is not desired, consider taking a [`deepCopy`](./jspsych-utils.md#jspsychutilsdeepcopy).
 

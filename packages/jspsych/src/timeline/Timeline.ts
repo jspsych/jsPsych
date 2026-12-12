@@ -29,7 +29,7 @@ const sampleTypes = [
   "without-replacement",
   "fixed-repetitions",
   "alternate-groups",
-  "constrained",
+  "shuffle-with-constraints",
 ];
 
 /** Applies a timeline's `sample` parameter to the indices of its timeline variables. */
@@ -54,7 +54,7 @@ function sampleOrder(
     case "alternate-groups":
       return shuffleAlternateGroups(sample.groups, sample.randomize_group_order);
 
-    case "constrained": {
+    case "shuffle-with-constraints": {
       // The constraints are about the timeline variables, not their indices
       const items = repeat(order, sample.size ?? 1).map(
         (index: number) => timelineVariables[index]
@@ -239,7 +239,7 @@ export class Timeline extends TimelineNode {
     if (sample) {
       if (!sampleTypes.includes(sample.type)) {
         throw new Error(
-          `Invalid type "${sample.type}" in timeline sample parameters. Valid options for type are "custom", "with-replacement", "without-replacement", "fixed-repetitions", "alternate-groups", and "constrained"`
+          `Invalid type "${sample.type}" in timeline sample parameters. Valid options for type are "custom", "with-replacement", "without-replacement", "fixed-repetitions", "alternate-groups", and "shuffle-with-constraints"`
         );
       }
       try {
@@ -254,7 +254,7 @@ export class Timeline extends TimelineNode {
     }
 
     if (this.description.randomize_order) {
-      if (sample?.type === "alternate-groups" || sample?.type === "constrained") {
+      if (sample?.type === "alternate-groups" || sample?.type === "shuffle-with-constraints") {
         // Shuffling the order would undo the alternation or break the constraints
         console.warn(
           `\`randomize_order\` is ignored because the timeline uses \`${sample.type}\` sampling, which already randomizes the order.`
@@ -361,7 +361,7 @@ export class Timeline extends TimelineNode {
             conditionCount *= description.sample.size;
             break;
 
-          case "constrained":
+          case "shuffle-with-constraints":
             conditionCount *= description.sample.size ?? 1;
             break;
 

@@ -227,14 +227,14 @@ There are also sampling methods that can be used to select a set of trials from 
 Sampling is declared by creating a `sample` parameter. 
 The `sample` parameter is given an object of arguments. 
 The `type` parameter in this object controls the type of sampling that is done. 
-The `size` parameter is required for the types that use it, except for `"constrained"`.
+The `size` parameter is required for the types that use it, except for `"shuffle-with-constraints"`.
 Valid values for `type` are:
 
 * `"with-replacement"`: Sample `size` items from the timeline variables with the possibility of choosing the same item multiple time.
 * `"without-replacement"`: Sample `size` items from timeline variables, with each item being selected a maximum of 1 time.
 * `"fixed-repetitions"`: Repeat each item in the timeline variables `size` times, in a random order. Unlike using the `repetitions` parameter, this method allows for consecutive trials to use the same timeline variable set.
 * `"alternate-groups"`: Sample in an alternating order based on a declared group membership. Groups are defined by the `groups` parameter. This parameter takes an array of arrays, where each inner array is a group and the items in the inner array are the indices of the timeline variables in the `timeline_variables` array that belong to that group.
-* `"constrained"`: Repeat each item in the timeline variables `size` times (once by default), in a random order that follows the rules in the `constraints` parameter, such as "no more than three trials of the same condition in a row".
+* `"shuffle-with-constraints"`: Repeat each item in the timeline variables `size` times (once by default), in a random order that follows the rules in the `constraints` parameter, such as "no more than three trials of the same condition in a row".
 * `"custom"`: Write a function that returns a custom order of the timeline variables.
 
 #### Sampling with replacement
@@ -344,7 +344,7 @@ const face_name_procedure = {
 }
 ```
 
-#### Constrained random orders
+#### Shuffling with constraints
 
 This `sample` parameter shows each trial five times, with no more than three trials of the same condition in a row, and never the same word twice in a row.
 
@@ -360,7 +360,7 @@ const stroop_procedure = {
 		{ word: 'blue', color: 'red', condition: 'incongruent' }
 	],
 	sample: {
-		type: 'constrained',
+		type: 'shuffle-with-constraints',
 		size: 5,
 		constraints: [
 			{ by: 'condition', max_run: 3 },
