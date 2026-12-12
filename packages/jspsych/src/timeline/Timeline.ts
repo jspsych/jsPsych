@@ -5,6 +5,7 @@ import {
   sampleWithoutReplacement,
   shuffle,
   shuffleAlternateGroups,
+  shuffleWithConstraints,
 } from "../modules/randomization";
 import { TimelineNode } from "./TimelineNode";
 import { Trial } from "./Trial";
@@ -28,10 +29,15 @@ const sampleTypes = [
   "without-replacement",
   "fixed-repetitions",
   "alternate-groups",
+  "constrained",
 ];
 
 /** Applies a timeline's `sample` parameter to the indices of its timeline variables. */
-function sampleOrder(order: number[], sample: SampleOptions): number[] {
+function sampleOrder(
+  order: number[],
+  sample: SampleOptions,
+  timelineVariables: Record<string, any>[]
+): number[] {
   switch (sample.type) {
     case "custom":
       return sample.fn(order);
@@ -47,6 +53,16 @@ function sampleOrder(order: number[], sample: SampleOptions): number[] {
 
     case "alternate-groups":
       return shuffleAlternateGroups(sample.groups, sample.randomize_group_order);
+
+    case "constrained": {
+      // The constraints are about the timeline variables, not their indices
+      const items = repeat(order, sample.size ?? 1).map(
+        (index: number) => timelineVariables[index]
+      );
+      return shuffleWithConstraints(items, sample.constraints, sample.max_attempts).map((item) =>
+        timelineVariables.indexOf(item)
+      );
+    }
   }
 }
 
@@ -219,11 +235,11 @@ export class Timeline extends TimelineNode {
     if (sample) {
       if (!sampleTypes.includes(sample.type)) {
         throw new Error(
-          `Invalid type "${sample.type}" in timeline sample parameters. Valid options for type are "custom", "with-replacement", "without-replacement", "fixed-repetitions", and "alternate-groups"`
+          `Invalid type "${sample.type}" in timeline sample parameters. Valid options for type are "custom", "with-replacement", "without-replacement", "fixed-repetitions", "alternate-groups", and "constrained"`
         );
       }
       try {
-        order = sampleOrder(order, sample);
+        order = sampleOrder(order, sample, this.description.timeline_variables);
       } catch (error) {
         // Errors from user-defined functions are passed on as they are
         if (sample.type !== "custom" && error instanceof Error) {
@@ -234,10 +250,10 @@ export class Timeline extends TimelineNode {
     }
 
     if (this.description.randomize_order) {
-      if (sample?.type === "alternate-groups") {
-        // Shuffling the order would undo the alternation
+      if (sample?.type === "alternate-groups" || sample?.type === "constrained") {
+        // Shuffling the order would undo the alternation or break the constraints
         console.warn(
-          "`randomize_order` is ignored because the timeline uses `alternate-groups` sampling, which already randomizes the order within each group."
+          `\`randomize_order\` is ignored because the timeline uses \`${sample.type}\` sampling, which already randomizes the order.`
         );
       } else {
         order = shuffle(order);
@@ -339,6 +355,10 @@ export class Timeline extends TimelineNode {
 
           case "fixed-repetitions":
             conditionCount *= description.sample.size;
+            break;
+
+          case "constrained":
+            conditionCount *= description.sample.size ?? 1;
             break;
 
           case "alternate-groups":

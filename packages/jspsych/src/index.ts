@@ -65,6 +65,7 @@ export { JsPsych } from "./JsPsych";
 export type { JsPsychPlugin, PluginInfo, TrialType } from "./modules/plugins";
 export { ParameterType } from "./modules/plugins";
 export type { JsPsychExtension, JsPsychExtensionInfo } from "./modules/extensions";
+export type { ShuffleConstraint } from "./modules/randomization";
 export { DataCollection } from "./modules/data/DataCollection";
 export type {
   AdapterConnectOptions,

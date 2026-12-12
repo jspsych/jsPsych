@@ -700,3 +700,76 @@ var shuffled = jsPsych.randomization.shuffleNoRepeats(repeatedSet, function(a,b)
 // console.log(JSON.stringify(shuffled))
 // "[{"color":"red"},{"color":"yellow"},{"color":"blue"},{"color":"yellow"},{"color":"orange"},{"color":"red"},{"color":"yellow"},{"color":"orange"},{"color":"blue"},{"color":"orange"},{"color":"red"},{"color":"blue"}]"
 ```
+
+---
+
+## jsPsych.randomization.shuffleWithConstraints
+
+```javascript
+jsPsych.randomization.shuffleWithConstraints(array, constraints, max_attempts)
+```
+
+### Parameters
+
+| Parameter    | Type    | Description                              |
+| ------------ | ------- | ---------------------------------------- |
+| array        | array   | The array of values to shuffle           |
+| constraints  | array   | An array of objects, each of which is a rule that the order must follow. See below. |
+| max_attempts | integer | How many times to search for a valid order, each time starting from a new random order, before throwing an error. The default is 3. |
+
+Each constraint is an object with either `max_run` or `min_distance`:
+
+| Property     | Type               | Description                              |
+| ------------ | ------------------ | ---------------------------------------- |
+| by           | string or function | What to compare. This is the name of a property of the elements, or a function that is called with an element and returns the value to compare. If it is left out, the elements themselves are compared. Values are compared like with `===`. The constraint doesn't apply to elements for which the value is `null` or `undefined`. |
+| max_run      | integer            | How many elements with the same value may directly follow each other. |
+| min_distance | integer            | How many positions apart elements with the same value must at least be. With `2`, they can't be neighbors. With `4`, there must be at least three other elements between them. |
+
+### Return value
+
+Returns an array with the same elements as the input array in a random order that satisfies all constraints.
+
+### Description
+
+Shuffle an array while limiting how often the same value can be repeated, or how close together elements with the same value can be.
+
+The order is drawn with an algorithm that makes all valid orders approximately equally likely.
+
+An error is thrown if the constraints can't be satisfied, or if no valid order was found. This can happen if several constraints contradict each other, or if they are so strict that almost no valid orders exist.
+
+This typically takes less than a fifth of a second for a few hundred elements, but can take a few seconds for constraints that are very hard to satisfy.
+
+To shuffle the trials of a timeline, you can use the [`constrained` sampling method](../overview/timeline.md#constrained-random-orders) instead.
+
+This returns a shallow copy of the array, i.e. modifications to arrays/objects within this array will affect the original. If this is not desired, consider taking a [`deepCopy`](./jspsych-utils.md#jspsychutilsdeepcopy).
+
+### Examples
+
+#### Limit how often a condition is repeated
+
+```javascript
+var trials = jsPsych.randomization.factorial({condition: ['congruent', 'incongruent'], side: ['left', 'right']}, 10);
+var order = jsPsych.randomization.shuffleWithConstraints(trials, [
+  { by: 'condition', max_run: 3 }
+]);
+```
+
+#### Combine several constraints
+
+```javascript
+// No more than three trials of the same condition in a row,
+// and at least four other trials before a word is shown again
+var order = jsPsych.randomization.shuffleWithConstraints(trials, [
+  { by: 'condition', max_run: 3 },
+  { by: 'word', min_distance: 5 }
+]);
+```
+
+#### Spread out attention checks
+
+```javascript
+// The function returns null for all other trials, so that they can be in any order
+var order = jsPsych.randomization.shuffleWithConstraints(trials, [
+  { by: function(trial) { return trial.is_attention_check ? 'check' : null }, min_distance: 25 }
+]);
+```

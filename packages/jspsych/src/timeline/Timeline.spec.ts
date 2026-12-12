@@ -1004,6 +1004,18 @@ describe("Timeline", () => {
         ).toEqual(10);
       });
 
+      it("handles `constrained` sampling", async () => {
+        const getCount = (size?: number) =>
+          createTimeline({
+            timeline: [{ type: TestPlugin }],
+            timeline_variables: [{}, {}],
+            sample: { type: "constrained", constraints: [], size },
+          }).getNaiveTrialCount();
+
+        expect(getCount()).toEqual(2);
+        expect(getCount(5)).toEqual(10);
+      });
+
       it("handles `alternate-groups` sampling", async () => {
         expect(
           createTimeline({

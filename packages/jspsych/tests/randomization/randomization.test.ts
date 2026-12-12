@@ -14,6 +14,7 @@ import {
   shuffle,
   shuffleAlternateGroups,
   shuffleNoRepeats,
+  shuffleWithConstraints,
 } from "../../src/modules/randomization";
 
 const nativeRandom = Math.random;
@@ -473,10 +474,123 @@ describe("shuffleNoRepeats distribution", () => {
   });
 
   test("throws if the arguments are not valid", () => {
-    expect(() => shuffleNoRepeats(["a", "b"], undefined, 0)).toThrow("must be at least 1");
-    expect(() => shuffleNoRepeats(["a", "b"], undefined, 1.5)).toThrow("non-negative integer");
+    expect(() => shuffleNoRepeats(["a", "b"], undefined, 0)).toThrow("positive integer");
+    expect(() => shuffleNoRepeats(["a", "b"], undefined, 1.5)).toThrow("positive integer");
     expect(() => shuffleNoRepeats("ab" as any)).toThrow("must be an array");
     expect(() => shuffleNoRepeats(["a", "b"], "color" as any)).toThrow("must be a function");
+  });
+});
+
+describe("shuffleWithConstraints", () => {
+  /** Whether the same letter occurs more than `max` times in a row */
+  const hasRun = (order: string, max: number) => new RegExp(`(\\w)( \\1){${max}}`).test(order);
+  /** Whether the same letter occurs twice within fewer than `distance` positions */
+  const isTooClose = (order: string, distance: number) =>
+    order.split(" ").some((x, i, all) => all.slice(i + 1, i + distance).includes(x));
+
+  test.each([
+    ["AAABBB", 1],
+    ["AAAABB", 2],
+    ["AAABBC", 2],
+    ["AAAAABC", 3],
+  ])("makes all orders of '%s' with runs of at most %i equally likely", (letters, max_run) => {
+    const orders = allOrders([...letters]).filter((order) => !hasRun(order, max_run));
+    expect(orders.length).toBeGreaterThan(1);
+    expectDistribution(
+      () => shuffleWithConstraints([...letters], [{ max_run }]).join(" "),
+      orders,
+      orders.length * 12
+    );
+  });
+
+  test.each([
+    ["AABBC", 2],
+    ["AABBCD", 3],
+    ["AABBCC", 3],
+    ["AABCD", 4],
+  ])("makes all orders of '%s' with a distance of %i equally likely", (letters, min_distance) => {
+    const orders = allOrders([...letters]).filter((order) => !isTooClose(order, min_distance));
+    expect(orders.length).toBeGreaterThan(1);
+    expectDistribution(
+      () => shuffleWithConstraints([...letters], [{ min_distance }]).join(" "),
+      orders,
+      orders.length * 12
+    );
+  });
+
+  test("makes all orders that satisfy several constraints equally likely", () => {
+    const items = ["Ax", "Ay", "Az", "Bx", "By", "Bz"];
+    const orders = allOrders(items).filter(
+      (order) =>
+        !hasRun(order.replace(/[xyz]/g, ""), 2) && !isTooClose(order.replace(/[AB]/g, ""), 3)
+    );
+    expect(orders.length).toBeGreaterThan(1);
+    expectDistribution(
+      () =>
+        shuffleWithConstraints(items, [
+          { by: (item) => item[0], max_run: 2 },
+          { by: (item) => item[1], min_distance: 3 },
+        ]).join(" "),
+      orders,
+      orders.length * 12
+    );
+  });
+
+  test("compares a property, and ignores items that don't have it", () => {
+    setSeed("jspsych");
+    const trials: { check?: boolean; id: number }[] = Array.from({ length: 60 }, (_, id) =>
+      id < 4 ? { id, check: true } : { id }
+    );
+    const order = shuffleWithConstraints(trials, [{ by: "check", min_distance: 12 }]);
+
+    expect([...order].sort((a, b) => a.id - b.id)).toEqual(trials);
+    const positions = order.flatMap((trial, i) => (trial.check ? [i] : []));
+    expect(positions).toHaveLength(4);
+    expect(positions.slice(1).every((position, i) => position - positions[i] >= 12)).toBe(true);
+  });
+
+  test("doesn't modify the array, and works without constraints", () => {
+    const items = ["a", "b", "c"];
+    expect(shuffleWithConstraints(items, []).sort()).toEqual(items);
+    expect(items).toEqual(["a", "b", "c"]);
+    expect(shuffleWithConstraints([], [{ max_run: 2 }])).toEqual([]);
+    expect(shuffleWithConstraints([], [{ min_distance: 3 }])).toEqual([]);
+    expect(shuffleWithConstraints(["a"], [{ min_distance: 3 }])).toEqual(["a"]);
+  });
+
+  test("throws if a constraint can't be satisfied", () => {
+    expect(() => shuffleWithConstraints([..."AAAAAAB"], [{ max_run: 2 }])).toThrow(
+      "no order that satisfies constraints[0]. 6 of 7 items have the same value"
+    );
+    expect(() => shuffleWithConstraints([..."AAABBC"], [{ min_distance: 3 }])).toThrow(
+      "at least 7 items are needed to keep them 3 positions apart, but there are only 6"
+    );
+  });
+
+  test("throws if the constraints contradict each other", () => {
+    expect(() =>
+      shuffleWithConstraints(
+        ["Ax", "Ay", "Bx", "By"],
+        [
+          { by: (item) => item[0], max_run: 1 },
+          { by: (item) => item[1], max_run: 1 },
+        ]
+      )
+    ).toThrow("could not find an order of the array that satisfies all constraints");
+  });
+
+  test("throws if the arguments are not valid", () => {
+    const shuffleWith = (constraint: any) => () =>
+      shuffleWithConstraints([{ a: 1 }, { a: 2 }], [constraint]);
+    expect(shuffleWith({ by: "a" })).toThrow("must have either max_run or min_distance");
+    expect(shuffleWith({ max_run: 1, min_distance: 1 })).toThrow("must have either max_run or");
+    expect(shuffleWith({ by: "a", max_run: 0 })).toThrow("max_run must be a positive integer");
+    expect(shuffleWith({ by: "a", min_distance: 1.5 })).toThrow("min_distance must be a positive");
+    expect(shuffleWith({ by: "b", max_run: 1 })).toThrow('none of them has the property "b"');
+    expect(shuffleWith({ by: 1, max_run: 1 })).toThrow("by must be the name of a property or");
+    expect(shuffleWith(null)).toThrow("constraints[0] must be an object");
+    expect(() => shuffleWithConstraints([1], { max_run: 1 } as any)).toThrow("must be an array");
+    expect(() => shuffleWithConstraints([1], [], 0)).toThrow("max_attempts must be a positive");
   });
 });
 

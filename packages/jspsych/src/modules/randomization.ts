@@ -1,6 +1,11 @@
 import rw from "random-words";
 import seedrandom from "seedrandom/lib/alea.js";
 
+import {
+  OrderConstraint,
+  findContradiction,
+  randomOrderWithConstraints,
+} from "./constrained-order";
 import { randomOrderWithoutConflicts } from "./no-repeats-order";
 
 /** How many samples `sampleExGaussian()` draws in search of a positive one before giving up. */
@@ -23,6 +28,14 @@ function assertCount(value: unknown, name: string, method: string): asserts valu
   if (!Number.isSafeInteger(value) || (value as number) < 0) {
     throw new RangeError(
       `${method}(): ${name} must be a non-negative integer, but got ${describe(value)}.`
+    );
+  }
+}
+
+function assertPositive(value: unknown, name: string, method: string): asserts value is number {
+  if (!Number.isSafeInteger(value) || (value as number) < 1) {
+    throw new RangeError(
+      `${method}(): ${name} must be a positive integer, but got ${describe(value)}.`
     );
   }
 }
@@ -148,10 +161,7 @@ export function shuffleNoRepeats<T>(
     );
   }
 
-  assertCount(max_attempts, "max_attempts", "shuffleNoRepeats");
-  if (max_attempts === 0) {
-    throw new RangeError("shuffleNoRepeats(): max_attempts must be at least 1.");
-  }
+  assertPositive(max_attempts, "max_attempts", "shuffleNoRepeats");
 
   const order = randomOrderWithoutConflicts(
     arr.length,
@@ -165,6 +175,115 @@ export function shuffleNoRepeats<T>(
     );
   }
   return order.map((i) => arr[i]);
+}
+
+/**
+ * A rule for the order of items that have the same value. Each constraint sets either `max_run` or
+ * `min_distance`.
+ */
+export interface ShuffleConstraint<T = any> {
+  /**
+   * The value to compare: the name of a property of the items, or a function that returns the value
+   * for an item. Defaults to the item itself. The constraint doesn't apply to items for which this is
+   * `null` or `undefined`.
+   */
+  by?: string | ((item: T) => unknown);
+  /** How many items with the same value may directly follow each other. */
+  max_run?: number;
+  /** How many positions apart items with the same value must at least be. 2 rules out neighbors. */
+  min_distance?: number;
+}
+
+/**
+ * Shuffles an array so that the order satisfies all constraints. The valid orders are approximately
+ * equally likely.
+ *
+ * @param array The array to shuffle
+ * @param constraints The rules that the order must follow
+ * @param max_attempts How many times to search for a valid order, each time from a new random order,
+ * before giving up.
+ * @throws If no valid order was found
+ */
+export function shuffleWithConstraints<T>(
+  array: Array<T>,
+  constraints: ShuffleConstraint<T>[],
+  max_attempts = 3
+) {
+  assertArray(array, "the first argument", "shuffleWithConstraints");
+  assertArray(constraints, "constraints", "shuffleWithConstraints");
+  assertPositive(max_attempts, "max_attempts", "shuffleWithConstraints");
+
+  const order_constraints = constraints.map((constraint, i) =>
+    resolveConstraint(array, constraint, `constraints[${i}]`)
+  );
+  order_constraints.forEach((constraint, i) => {
+    const contradiction = findContradiction(constraint);
+    if (contradiction) {
+      throw new Error(
+        `shuffleWithConstraints(): there is no order that satisfies constraints[${i}]. ${contradiction}.`
+      );
+    }
+  });
+
+  const order = randomOrderWithConstraints(array.length, order_constraints, max_attempts);
+  if (order === null) {
+    throw new Error(
+      "shuffleWithConstraints(): could not find an order of the array that satisfies all " +
+        "constraints. They may contradict each other or be too strict."
+    );
+  }
+  return order.map((i) => array[i]);
+}
+
+/** Checks a constraint, and replaces the values it compares with numbers. */
+function resolveConstraint<T>(
+  array: T[],
+  constraint: ShuffleConstraint<T>,
+  name: string
+): OrderConstraint {
+  const method = "shuffleWithConstraints";
+  if (typeof constraint !== "object" || constraint === null) {
+    throw new TypeError(`${method}(): ${name} must be an object, but got ${describe(constraint)}.`);
+  }
+  const { by, max_run, min_distance } = constraint;
+  if ((max_run === undefined) === (min_distance === undefined)) {
+    throw new TypeError(`${method}(): ${name} must have either max_run or min_distance.`);
+  }
+  if (max_run !== undefined) {
+    assertPositive(max_run, `${name}.max_run`, method);
+  } else {
+    assertPositive(min_distance, `${name}.min_distance`, method);
+  }
+  if (by !== undefined && typeof by !== "string" && typeof by !== "function") {
+    throw new TypeError(
+      `${method}(): ${name}.by must be the name of a property or a function, but got ${describe(
+        by
+      )}.`
+    );
+  }
+
+  const ids = new Map<unknown, number>();
+  const groups = array.map((item) => {
+    const value =
+      by === undefined ? item : typeof by === "function" ? by(item) : (item as any)?.[by];
+    if (value === undefined || value === null) {
+      return -1;
+    }
+    if (!ids.has(value)) {
+      ids.set(value, ids.size);
+    }
+    return ids.get(value);
+  });
+  // This is most likely a misspelled property, which would otherwise go unnoticed
+  if (array.length > 0 && ids.size === 0) {
+    throw new Error(
+      `${method}(): ${name} doesn't apply to any item, because ` +
+        (typeof by === "string"
+          ? `none of them has the property ${describe(by)}.`
+          : "the value to compare is null or undefined for all of them.")
+    );
+  }
+  return { groups, maxRun: max_run ?? Infinity, minDistance: min_distance ?? 1 };
 }
 
 /**

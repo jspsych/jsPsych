@@ -12,14 +12,7 @@
  *   the valid orders are approximately equally likely.
  */
 
-/** Steps the Markov chain takes per item before its state is first used. */
-const BURN_IN_SWEEPS = 1000;
-/** Steps per item between looks at the chain's state after that. */
-const CHECK_SWEEPS = 50;
-/** How many times to look for a valid order before an attempt fails. */
-const MAX_CHECKS = 400;
-/** Conflicts get more costly each time this many looks in a row have found no valid order. */
-const CHECKS_PER_PENALTY = 20;
+import { MarkovChain, accepts, randomIndex, searchOrder, shuffleInPlace } from "./order-search";
 
 /**
  * Draws a random order of the integers 0 to `n - 1` in which `conflicts(a, b)` is false for each `a`
@@ -46,13 +39,7 @@ export function randomOrderWithoutConflicts(
   if (groups) {
     return sampleGroupedOrder(groups);
   }
-  for (let attempt = 0; attempt < maxAttempts; attempt++) {
-    const order = sampleOrderByMarkovChain(n, matrix);
-    if (order) {
-      return order;
-    }
-  }
-  return null;
+  return searchOrder(n, maxAttempts, () => createMarkovChain(n, matrix));
 }
 
 /** The groups that the conflicts sort the items into, or `null` if they don't form groups. */
@@ -228,13 +215,13 @@ function sampleGroupedOrder(groups: number[][]): number[] | null {
 }
 
 /**
- * Runs a Markov chain over all orders (the Metropolis algorithm). Each step proposes a change that is
+ * A Markov chain over all orders (the Metropolis algorithm). Each step proposes a change that is
  * as likely to be proposed as its reverse, and changes that add conflicts are accepted less often.
  * Orders with the same number of conflicts are equally likely in the long run, so a conflict-free
  * state is an equally likely pick among all valid orders. Allowing conflicts along the way lets the
  * chain get from any valid order to any other.
  */
-function sampleOrderByMarkovChain(n: number, matrix: Uint8Array): number[] | null {
+function createMarkovChain(n: number, matrix: Uint8Array): MarkovChain {
   let order = Array.from({ length: n }, (_, i) => i);
   shuffleInPlace(order);
 
@@ -249,12 +236,8 @@ function sampleOrderByMarkovChain(n: number, matrix: Uint8Array): number[] | nul
   const conflict = (i: number, j: number) =>
     i >= 0 && j < n ? matrix[order[i] * n + order[j]] : 0;
 
-  // With this penalty, the expected number of conflicts is about the same for all n
-  let penalty = Math.log(n);
-  const accept = (added: number) => added <= 0 || Math.random() < Math.exp(-penalty * added);
-
   /** Proposes to swap two items. */
-  const swapItems = () => {
+  const swapItems = (penalty: number) => {
     const i = randomIndex(n);
     const j = randomIndex(n);
     const conflictsAround = () =>
@@ -265,7 +248,7 @@ function sampleOrderByMarkovChain(n: number, matrix: Uint8Array): number[] | nul
       (j + 1 === i ? 0 : conflict(j, j + 1));
     const before = conflictsAround();
     [order[i], order[j]] = [order[j], order[i]];
-    if (!accept(conflictsAround() - before)) {
+    if (!accepts(conflictsAround() - before, penalty)) {
       [order[i], order[j]] = [order[j], order[i]];
     }
   };
@@ -274,13 +257,13 @@ function sampleOrderByMarkovChain(n: number, matrix: Uint8Array): number[] | nul
    * Proposes to reverse a segment. This only changes which items are neighbors at the segment's two
    * ends, so it often works when every swap would add conflicts.
    */
-  const reverseSegment = () => {
+  const reverseSegment = (penalty: number) => {
     const a = randomIndex(n);
     const b = randomIndex(n);
     let i = Math.min(a, b);
     let j = Math.max(a, b);
     const before = conflict(i - 1, i) + conflict(j, j + 1);
-    if (accept(conflict(i - 1, j) + conflict(i, j + 1) - before)) {
+    if (accepts(conflict(i - 1, j) + conflict(i, j + 1) - before, penalty)) {
       for (; i < j; i++, j--) {
         [order[i], order[j]] = [order[j], order[i]];
       }
@@ -292,7 +275,7 @@ function sampleOrderByMarkovChain(n: number, matrix: Uint8Array): number[] | nul
    * conflicts that depend on which item comes first, where reversing could add conflicts anywhere in
    * the segment.
    */
-  const swapSegments = () => {
+  const swapSegments = (penalty: number) => {
     const [i, j, k] = [randomIndex(n + 1), randomIndex(n + 1), randomIndex(n + 1)].sort(
       (a, b) => a - b
     );
@@ -300,38 +283,24 @@ function sampleOrderByMarkovChain(n: number, matrix: Uint8Array): number[] | nul
       return;
     }
     const before = conflict(i - 1, i) + conflict(j - 1, j) + conflict(k - 1, k);
-    if (accept(conflict(i - 1, j) + conflict(k - 1, i) + conflict(j - 1, k) - before)) {
+    if (accepts(conflict(i - 1, j) + conflict(k - 1, i) + conflict(j - 1, k) - before, penalty)) {
       order = [...order.slice(0, i), ...order.slice(j, k), ...order.slice(i, j), ...order.slice(k)];
     }
   };
 
-  const run = (steps: number) => {
-    for (let step = 0; step < steps; step++) {
+  return {
+    step: (penalty) => {
       if (Math.random() < 0.5) {
-        swapItems();
+        swapItems(penalty);
       } else if (isSymmetric) {
-        reverseSegment();
+        reverseSegment(penalty);
       } else {
-        swapSegments();
+        swapSegments(penalty);
       }
-    }
+    },
+    isValid: () => order.every((_, i) => conflict(i, i + 1) === 0),
+    getOrder: () => order,
   };
-
-  run(BURN_IN_SWEEPS * n);
-  for (let check = 1; check <= MAX_CHECKS; check++) {
-    if (order.every((_, i) => conflict(i, i + 1) === 0)) {
-      return order;
-    }
-    if (check % CHECKS_PER_PENALTY === 0) {
-      penalty += 0.5;
-    }
-    run(CHECK_SWEEPS * n);
-  }
-  return null;
-}
-
-function randomIndex(length: number) {
-  return Math.floor(Math.random() * length);
 }
 
 /** Draws `size` of the items, keeping them in their original order. */
@@ -343,11 +312,4 @@ function randomSubset(items: number[], size: number) {
     }
   });
   return subset;
-}
-
-function shuffleInPlace(array: number[]) {
-  for (let i = array.length - 1; i > 0; i--) {
-    const j = randomIndex(i + 1);
-    [array[i], array[j]] = [array[j], array[i]];
-  }
 }

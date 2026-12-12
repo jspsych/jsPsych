@@ -97,6 +97,37 @@ describe("sampling of timeline variables", () => {
     expect(warn).toHaveBeenCalledWith(expect.stringContaining("different lengths (4, 2)"));
   });
 
+  test.each([
+    ["the name of a timeline variable", "parity"],
+    ["a function", (variables: any) => variables.i % 2],
+  ])("satisfies constraints that use %s", async (_, by) => {
+    const order = await runTimeline({
+      timeline_variables: [0, 1, 2, 3, 4, 5].map((i) => ({ i, parity: i % 2 })),
+      sample: { type: "constrained", size: 3, constraints: [{ by, max_run: 2 }] },
+      randomize_order: true,
+    });
+    expect([...order].sort()).toEqual([0, 1, 2, 3, 4, 5].flatMap((i) => [i, i, i]));
+    expect(order.map((i) => i % 2).join("")).not.toMatch(/000|111/);
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining("`randomize_order` is ignored"));
+  });
+
+  test("compares the sets of timeline variables if a constraint has no `by`", async () => {
+    const order = await runTimeline({
+      sample: { type: "constrained", size: 4, constraints: [{ min_distance: 4 }] },
+    });
+    expect(order).toHaveLength(24);
+    expect(order.some((x, i) => order.slice(i + 1, i + 4).includes(x))).toBe(false);
+  });
+
+  test("rejects constraints that are not valid", async () => {
+    await expect(runTimeline({ sample: { type: "constrained" } })).rejects.toThrow(
+      'Invalid `sample` parameter of type "constrained" in a timeline: '
+    );
+    await expect(
+      runTimeline({ sample: { type: "constrained", constraints: [{ by: "typo", max_run: 1 }] } })
+    ).rejects.toThrow('none of them has the property "typo"');
+  });
+
   test("rejects groups with indices that don't exist", async () => {
     await expect(
       runTimeline({ sample: { type: "alternate-groups", groups: [[0], [6]] } })
