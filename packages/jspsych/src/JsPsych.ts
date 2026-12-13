@@ -7,6 +7,7 @@ import { ExtensionManager, ExtensionManagerDependencies } from "./ExtensionManag
 import * as adaptive from "./modules/adaptive";
 import { JsPsychData, JsPsychDataDependencies } from "./modules/data";
 import { JsPsychExtension } from "./modules/extensions";
+import { MultiplayerAPI, timelineHooks } from "./modules/multiplayer";
 import { PluginAPI, createJointPluginAPIObject } from "./modules/plugin-api";
 import { JsPsychPlugin } from "./modules/plugins";
 import * as randomization from "./modules/randomization";
@@ -32,6 +33,7 @@ export class JsPsych {
   adaptive = adaptive;
   utils = utils;
   data: JsPsychData;
+  multiplayer: MultiplayerAPI;
   pluginAPI: PluginAPI;
 
   version() {
@@ -112,6 +114,7 @@ export class JsPsych {
 
     // initialize modules
     this.data = new JsPsychData(this.dataDependencies);
+    this.multiplayer = new MultiplayerAPI();
     this.pluginAPI = createJointPluginAPIObject(this);
 
     this.extensionManager = new ExtensionManager(
@@ -149,7 +152,13 @@ export class JsPsych {
 
     this.experimentStartTime = new Date();
 
-    await this.timeline.run();
+    try {
+      await this.timeline.run();
+    } finally {
+      // Before on_finish, so partner updates can't redraw over the end screen.
+      // The connection stays open, so on_finish can still write final data.
+      this.multiplayer[timelineHooks].experimentEnded();
+    }
 
     // The progress bar is otherwise only updated when a trial starts or finishes, which misses
     // timelines that are skipped or aborted after the last trial
@@ -208,6 +217,7 @@ export class JsPsych {
     this.timeline.abort();
     this.pluginAPI.cancelAllKeyboardResponses();
     this.pluginAPI.clearAllTimeouts();
+    this.multiplayer[timelineHooks].experimentAborted();
     this.finishTrial(data);
   }
 
@@ -406,6 +416,10 @@ export class JsPsych {
   }
 
   private timelineDependencies: TimelineNodeDependencies = {
+    onTrialPreparing: (trial: Trial) => {
+      this.multiplayer[timelineHooks].trialStarted(trial.getMultiplayerScope());
+    },
+
     onTrialStart: (trial: Trial) => {
       // Timelines that were skipped since the last trial finished are only reflected now. This runs
       // first so that `on_trial_start` sees the current progress and can still override it.
@@ -420,14 +434,17 @@ export class JsPsych {
     },
 
     onTrialResultAvailable: (trial: Trial) => {
+      this.multiplayer[timelineHooks].trialEnded();
       const result = trial.getResult();
       if (result) {
+        Object.assign(result, this.multiplayer[timelineHooks].dataProperties());
         result.time_elapsed = this.getTotalTime();
         this.data.write(trial);
       }
     },
 
     onTrialFinished: (trial: Trial) => {
+      this.multiplayer[timelineHooks].trialFinished();
       const result = trial.getResult();
       this.options.on_trial_finish(result);
 

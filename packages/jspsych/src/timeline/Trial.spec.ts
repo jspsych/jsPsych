@@ -1006,6 +1006,7 @@ describe("Trial", () => {
       const { createInvocationOrderCallback, invocations } = createInvocationOrderUtils();
 
       const dependencyCallbacks: Array<ConditionalKeys<TimelineNodeDependenciesMock, jest.Mock>> = [
+        "onTrialPreparing",
         "onTrialStart",
         "onTrialResultAvailable",
         "onTrialFinished",
@@ -1031,6 +1032,7 @@ describe("Trial", () => {
       await trial.run();
 
       expect(invocations).toEqual([
+        "onTrialPreparing",
         "onTrialStart",
         "on_start",
         "runOnStartExtensionCallbacks",
