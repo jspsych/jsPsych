@@ -666,7 +666,9 @@ Returns an array with the same elements as the input array in a random order, wi
 
 Shuffle an array, ensuring that neighboring elements in the array are different.
 
-If equality sorts the elements into groups, as with the default `equalityTest` or a test like "has the same color", then all orders without repeats are equally likely. With other tests, like "has the same color *or* the same word", the order is drawn with an algorithm that makes all orders without repeats approximately equally likely.
+If equality sorts the elements into groups, as with the default `equalityTest` or a test like "has the same color", then all orders without repeats are equally likely. With other tests, like "has the same color *or* the same word", the order is drawn with an algorithm that makes all orders without repeats approximately equally likely. In both cases, every order without repeats has a nonzero chance of being drawn. (As with any shuffling method, this assumes ideal random numbers. Arrays of more than about 30 elements can have more orders than the browser's random number generator can produce.)
+
+The method either returns an order without repeats or throws an error. It never returns an order that has repeats, even if it runs out of attempts.
 
 An error is thrown if there is no order without repeats, for example because more than half of the elements are equal. With tests that don't sort the elements into groups, an error is also thrown if no such order could be found. This is very unlikely unless the constraints are so tight that almost no valid orders exist. In that case, you can increase `max_attempts`, at the cost of a longer wait if there is no valid order.
 
@@ -733,7 +735,9 @@ Returns an array with the same elements as the input array in a random order tha
 
 Shuffle an array while limiting how often the same value can be repeated, or how close together elements with the same value can be.
 
-The order is drawn with an algorithm that makes all valid orders approximately equally likely.
+The order is drawn with an algorithm that makes all valid orders approximately equally likely. Every valid order has a nonzero chance of being drawn. (As with any shuffling method, this assumes ideal random numbers. Arrays of more than about 30 elements can have more orders than the browser's random number generator can produce.)
+
+The method either returns an order that satisfies every constraint or throws an error. It never returns an order that breaks a constraint, even if it runs out of attempts.
 
 An error is thrown if the constraints can't be satisfied, or if no valid order was found. This can happen if several constraints contradict each other, or if they are so strict that almost no valid orders exist.
 

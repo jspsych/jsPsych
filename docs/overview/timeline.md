@@ -374,6 +374,8 @@ Each constraint has either `max_run`, the largest number of trials with the same
 `by` is the name of the timeline variable to compare, or a function that is called with an object of timeline variables and returns the value to compare. If you leave it out, the constraint applies to repetitions of the same set of timeline variables.
 See [`jsPsych.randomization.shuffleWithConstraints()`](../reference/jspsych-randomization.md#jspsychrandomizationshufflewithconstraints) for details.
 
+If no order that satisfies every constraint is found, an error is thrown. The trials are never shown in an order that breaks a constraint.
+
 The `repetitions` parameter inside `sample` sets how many times each set of timeline variables appears (once by default). All of these trials are shuffled together, so the constraints hold for the whole sequence. In contrast, the `repetitions` parameter of the timeline runs the whole timeline again with a new order, and the constraints don't apply across the boundary between one repetition and the next.
 
 `randomize_order` is ignored with this type of sampling, because it would break the constraints.
