@@ -1,5 +1,6 @@
 import {
   factorial,
+  latinSquare,
   randomID,
   randomInt,
   randomWords,
@@ -340,6 +341,68 @@ describe("factorial", () => {
     }).length;
 
     expect(count).toBe(2);
+  });
+});
+
+describe("latinSquare", () => {
+  const conditions = (n: number) => Array.from({ length: n }, (_, i) => i);
+  const rows = (n: number, count: number, start = 0) =>
+    Array.from({ length: count }, (_, i) => latinSquare(conditions(n), start + i));
+
+  /** How often each outcome occurs, as an array without the outcomes that don't occur */
+  const countEach = (outcomes: string[]) => {
+    const counts = new Map<string, number>();
+    outcomes.forEach((outcome) => counts.set(outcome, (counts.get(outcome) ?? 0) + 1));
+    return [...counts.values()];
+  };
+
+  test.each([1, 2, 3, 4, 5, 6, 7, 8, 9])("is balanced for %i condition(s)", (n) => {
+    const size = n % 2 === 0 ? n : 2 * n;
+    const positions = (design: number[][]) =>
+      countEach(design.flatMap((row) => row.map((item, i) => `${item} at ${i}`)));
+    const neighbors = (design: number[][]) =>
+      countEach(design.flatMap((row) => row.slice(1).map((b, i) => `${row[i]} ${b}`)));
+
+    // The design must be balanced no matter which number the participants start at
+    for (let start = 0; start <= size; start++) {
+      const design = rows(n, size, start);
+      design.forEach((row) => expect([...row].sort()).toEqual(conditions(n)));
+      expect(positions(design)).toEqual(Array(n * n).fill(size / n));
+      expect(neighbors(design)).toEqual(Array(n * (n - 1)).fill(size / n));
+    }
+
+    // Both halves of the design for an odd number of conditions are Latin squares
+    expect(positions(rows(n, n))).toEqual(Array(n * n).fill(1));
+    expect(positions(rows(n, n, n))).toEqual(Array(n * n).fill(1));
+  });
+
+  test("returns the documented orders, and then starts over", () => {
+    const order = (items: string, i: number) => latinSquare([...items], i).join("");
+    const orders = (items: string, count: number) =>
+      Array.from({ length: count }, (_, i) => order(items, i));
+    expect(orders("ABCD", 5)).toEqual(["ABDC", "BCAD", "CDBA", "DACB", "ABDC"]);
+    expect(orders("ABC", 7)).toEqual(["ABC", "BCA", "CAB", "CBA", "ACB", "BAC", "ABC"]);
+  });
+
+  test("isn't random, and doesn't modify the array", () => {
+    const random = jest.spyOn(Math, "random");
+    const items = [{ a: 1 }, { a: 2 }, { a: 3 }];
+    const copy = [...items];
+    const order = latinSquare(items, 4);
+    expect(order[0]).toBe(items[0]);
+    expect(order[1]).toBe(items[2]);
+    expect(items).toEqual(copy);
+    expect(random).not.toHaveBeenCalled();
+  });
+
+  test("throws if the arguments are not valid", () => {
+    expect(() => latinSquare("AB" as any, 0)).toThrow("conditions must be an array");
+    expect(() => latinSquare([], 0)).toThrow("there must be at least one condition");
+    for (const number of [undefined, null, NaN, -1, 1.5, "1"] as any[]) {
+      expect(() => latinSquare(["A", "B"], number)).toThrow(
+        "participant_number must be a non-negative integer"
+      );
+    }
   });
 });
 

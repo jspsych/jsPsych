@@ -442,6 +442,38 @@ export function factorial(factors: Record<string, any>, repetitions = 1, unpack 
   return repeat(design, repetitions, unpack);
 }
 
+/**
+ * Returns the order of conditions for one participant, so that the order is counterbalanced across
+ * participants. This isn't random: the same arguments always give the same order.
+ *
+ * The orders are the rows of a Williams design, which has `n` rows for an even number of conditions
+ * `n`, and `2n` rows for an odd one. Among as many consecutive participants as there are rows, every
+ * condition is in every position equally often, and directly follows every other one equally often.
+ *
+ * @param conditions The conditions, listed in the same order for every participant
+ * @param participant_number A non-negative integer. Participants should have consecutive numbers.
+ */
+export function latinSquare<T>(conditions: Array<T>, participant_number: number) {
+  assertArray(conditions, "conditions", "latinSquare");
+  assertCount(participant_number, "participant_number", "latinSquare");
+  const n = conditions.length;
+  if (n === 0) {
+    throw new RangeError("latinSquare(): there must be at least one condition.");
+  }
+
+  // The first row is 0, 1, n-1, 2, n-2, ... Its neighbors differ by a different amount (modulo n) at
+  // each position if n is even. Adding the row number to it gives the other rows.
+  const row = participant_number % n;
+  const order = conditions.map((_, position) => {
+    const offset = position % 2 === 1 ? (position + 1) / 2 : n - position / 2;
+    return conditions[(offset + row) % n];
+  });
+
+  // If n is odd, each amount occurs either twice or never, so that the same rows are needed in reverse
+  const is_reversed = n % 2 === 1 && participant_number % (2 * n) >= n;
+  return is_reversed ? order.reverse() : order;
+}
+
 /** Generates a string of random digits and lowercase letters. */
 export function randomID(length = 32) {
   assertCount(length, "length", "randomID");

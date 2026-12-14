@@ -97,6 +97,68 @@ full_design = {
 
 ---
 
+## jsPsych.randomization.latinSquare
+
+```javascript
+jsPsych.randomization.latinSquare(conditions, participant_number)
+```
+
+### Parameters
+
+| Parameter          | Type    | Description                              |
+| ------------------ | ------- | ---------------------------------------- |
+| conditions         | array   | The conditions to put in order. List them in the same order for every participant. |
+| participant_number | integer | The number of the participant, which determines the order they get. It can't be negative. See below for how to number participants. |
+
+### Return value
+
+Returns an array with the same elements as `conditions`, in the order for this participant.
+
+### Description
+
+Counterbalances the order of conditions across participants, using a balanced Latin square (also called a Williams design). Across participants:
+
+- Every condition is in every position equally often.
+- Every condition directly follows every other condition equally often.
+
+For this to hold, participants must have consecutive numbers, and the number of participants must be a multiple of the number of different orders. This is *n* for an even number of conditions *n*, and 2*n* for an odd number. For example, use a multiple of 4 participants for 4 conditions, and a multiple of 6 participants for 3 conditions. After that many participants, the orders start over.
+
+If the number of conditions is odd and you can only test a multiple of *n* participants, start numbering at 0. Every condition is then still in every position equally often.
+
+This method is not random. The same conditions and participant number always result in the same order, regardless of the [seed](#jspsychrandomizationsetseed). Don't shuffle the conditions separately for each participant, because this would undo the counterbalancing.
+
+jsPsych doesn't know how many participants have taken part, so the number has to come from elsewhere, such as the URL or your server. If some participants drop out or are excluded, the orders are only balanced if you reuse their numbers.
+
+This returns a shallow copy of the array, i.e. modifications to arrays/objects within this array will affect the original. If this is not desired, consider taking a [`deepCopy`](./jspsych-utils.md#jspsychutilsdeepcopy).
+
+### Examples
+
+#### The orders for four conditions
+
+```javascript
+for (var i = 0; i < 4; i++) {
+  console.log(jsPsych.randomization.latinSquare(['A', 'B', 'C', 'D'], i));
+}
+// output:
+// ['A', 'B', 'D', 'C']
+// ['B', 'C', 'A', 'D']
+// ['C', 'D', 'B', 'A']
+// ['D', 'A', 'C', 'B']
+```
+
+#### Choose the order of blocks with a number from the URL
+
+```javascript
+// For a URL such as https://example.com/experiment.html?participant=12
+var participant_number = parseInt(jsPsych.data.getURLVariable('participant'), 10);
+
+// Each block is a timeline
+var blocks = [easy_block, medium_block, hard_block];
+var timeline = jsPsych.randomization.latinSquare(blocks, participant_number);
+```
+
+---
+
 ## jsPsych.randomization.randomID
 
 ```javascript
