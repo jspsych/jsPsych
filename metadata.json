@@ -1,0 +1,9 @@
+{
+  "pr_number": 3760,
+  "head_sha": "b60b2c91f152b52d7110753d823e74db130e2991",
+  "head_ref": "fix/randomization-overhaul",
+  "changed_packages": [
+    "jspsych",
+    "plugin-serial-reaction-time-mouse"
+  ]
+}
