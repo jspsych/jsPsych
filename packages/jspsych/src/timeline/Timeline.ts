@@ -37,6 +37,8 @@ export class Timeline extends TimelineNode {
 
   private currentChild?: TimelineNode;
   private shouldAbort = false;
+  /** The range in `children` of the first loop iteration of each started repetition */
+  private readonly firstIterationChildren: Array<{ start: number; end?: number }> = [];
 
   public async run() {
     if (typeof this.index === "undefined") {
@@ -61,6 +63,10 @@ export class Timeline extends TimelineNode {
       this.onStart();
 
       for (let repetition = 0; repetition < repetitions; repetition++) {
+        const firstIterationChildren: { start: number; end?: number } = {
+          start: this.children.length,
+        };
+        this.firstIterationChildren.push(firstIterationChildren);
         do {
           currentLoopIterationResults = [];
 
@@ -97,6 +103,10 @@ export class Timeline extends TimelineNode {
 
               currentLoopIterationResults.push(...this.currentChild.getResults());
             }
+          }
+
+          if (firstIterationChildren.end === undefined) {
+            firstIterationChildren.end = this.children.length;
           }
         } while (loop_function && loop_function(new DataCollection(currentLoopIterationResults)));
       }
@@ -257,25 +267,57 @@ export class Timeline extends TimelineNode {
   }
 
   /**
-   * Returns the naive progress of the timeline (as a fraction), without considering conditional or
-   * loop functions.
+   * Returns the naive progress of the timeline (as a fraction), based on the naive trial count (see
+   * `getNaiveTrialCount()`). Timelines that are skipped by their `conditional_function` count as
+   * completed, and trials beyond a timeline's naive trial count (e.g. due to a `loop_function`) do
+   * not advance the progress of that timeline.
    */
   public getNaiveProgress() {
     if (this.status === TimelineNodeStatus.PENDING) {
       return 0;
     }
 
-    const activeNode = this.getLatestNode();
-    if (!activeNode) {
+    const naiveTrialCount = this.getNaiveTrialCount();
+    if (naiveTrialCount === 0) {
       return 1;
     }
 
-    let completedTrials = activeNode.index;
-    if (activeNode.getStatus() === TimelineNodeStatus.COMPLETED) {
-      completedTrials++;
+    return Math.min(this.getNaiveCompletedTrialCount() / naiveTrialCount, 1);
+  }
+
+  /**
+   * Recursively computes the number of completed trials in the timeline, where each repetition of
+   * the timeline contributes at most its share of the naive trial count, and completed (including
+   * skipped) child timelines contribute exactly their naive trial count.
+   */
+  private getNaiveCompletedTrialCount(): number {
+    switch (this.status) {
+      case TimelineNodeStatus.PENDING:
+        return 0;
+      case TimelineNodeStatus.COMPLETED:
+        return this.getNaiveTrialCount();
     }
 
-    return Math.min(completedTrials / this.getNaiveTrialCount(), 1);
+    // Loop iterations append to `children`, so only the first iteration of each repetition is
+    // counted, capped at the repetition's share of the naive trial count. This keeps extra
+    // iterations from taking up the progress of later repetitions and of the trials that follow.
+    const repetitionTrialCount = this.getNaiveTrialCount() / (this.description.repetitions ?? 1);
+
+    let completedTrialCount = 0;
+    for (const { start, end } of this.firstIterationChildren) {
+      let completedRepetitionTrialCount = 0;
+      for (const child of this.children.slice(start, end)) {
+        if (child instanceof Timeline) {
+          completedRepetitionTrialCount += child.getNaiveCompletedTrialCount();
+        } else if (child.getStatus() === TimelineNodeStatus.COMPLETED) {
+          completedRepetitionTrialCount++;
+        }
+      }
+
+      completedTrialCount += Math.min(completedRepetitionTrialCount, repetitionTrialCount);
+    }
+
+    return completedTrialCount;
   }
 
   /**
@@ -290,7 +332,7 @@ export class Timeline extends TimelineNode {
       const getTimelineArrayTrialCount = (description: TimelineArray) =>
         description
           .map((childDescription) => getTrialCount(childDescription))
-          .reduce((a, b) => a + b);
+          .reduce((a, b) => a + b, 0);
 
       if (Array.isArray(description)) {
         return getTimelineArrayTrialCount(description);

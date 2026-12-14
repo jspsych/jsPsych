@@ -159,6 +159,11 @@ export class JsPsych {
       // The connection stays open, so on_finish can still write final data.
       this.multiplayer[timelineHooks].experimentEnded();
     }
+
+    // The progress bar is otherwise only updated when a trial starts or finishes, which misses
+    // timelines that are skipped or aborted after the last trial
+    this.updateAutomaticProgressBar();
+
     await Promise.resolve(this.options.on_finish(this.data.get()));
 
     if (this.endMessage) {
@@ -404,12 +409,22 @@ export class JsPsych {
     this.finishTrialPromise.resolve(data);
   }
 
+  private updateAutomaticProgressBar() {
+    if (this.progressBar && this.options.auto_update_progress_bar) {
+      this.progressBar.progress = this.timeline.getNaiveProgress();
+    }
+  }
+
   private timelineDependencies: TimelineNodeDependencies = {
     onTrialPreparing: (trial: Trial) => {
       this.multiplayer[timelineHooks].trialStarted(trial.getMultiplayerScope());
     },
 
     onTrialStart: (trial: Trial) => {
+      // Timelines that were skipped since the last trial finished are only reflected now. This runs
+      // first so that `on_trial_start` sees the current progress and can still override it.
+      this.updateAutomaticProgressBar();
+
       this.options.on_trial_start(trial.trialObject);
 
       // apply the focus to the element containing the experiment.
@@ -437,9 +452,7 @@ export class JsPsych {
         this.options.on_data_update(result);
       }
 
-      if (this.progressBar && this.options.auto_update_progress_bar) {
-        this.progressBar.progress = this.timeline.getNaiveProgress();
-      }
+      this.updateAutomaticProgressBar();
     },
 
     runOnStartExtensionCallbacks: (extensionsConfiguration) =>

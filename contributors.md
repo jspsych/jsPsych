@@ -38,6 +38,7 @@ The following people have contributed to the development of jsPsych by writing c
 * Ethan Knights - https://github.com/ethanknights
 * Arnold Kochari - https://github.com/akochari
 * Peter Jes Kohler - https://github.com/pjkohler 
+* Sivaraman Krishnan - https://github.com/Sivaraman-Krishnan
 * kupiqu - https://github.com/kupiqu
 * Daiichiro Kuroki - https://github.com/kurokida
 * Jonas Lambers
