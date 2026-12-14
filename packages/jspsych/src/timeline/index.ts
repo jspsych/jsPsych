@@ -2,6 +2,7 @@ import { Class } from "type-fest";
 
 import { JsPsychExtension } from "../modules/extensions";
 import { JsPsychPlugin, PluginInfo } from "../modules/plugins";
+import { ShuffleConstraint } from "../modules/randomization";
 import { Trial } from "./Trial";
 import { PromiseWrapper } from "./util";
 
@@ -86,6 +87,13 @@ export type SampleOptions =
   | { type: "without-replacement"; size: number }
   | { type: "fixed-repetitions"; size: number }
   | { type: "alternate-groups"; groups: number[][]; randomize_group_order?: boolean }
+  | {
+      type: "shuffle-with-constraints";
+      constraints: ShuffleConstraint<Record<string, any>>[];
+      /** How many times to repeat each set of timeline variables. Defaults to 1. */
+      repetitions?: number;
+      max_attempts?: number;
+    }
   | { type: "custom"; fn: (ids: number[]) => number[] };
 
 export type TimelineArray = Array<TimelineDescription | TrialDescription | TimelineArray>;

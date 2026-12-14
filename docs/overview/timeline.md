@@ -227,12 +227,14 @@ There are also sampling methods that can be used to select a set of trials from 
 Sampling is declared by creating a `sample` parameter. 
 The `sample` parameter is given an object of arguments. 
 The `type` parameter in this object controls the type of sampling that is done. 
+The `size` parameter is required for the types that use it.
 Valid values for `type` are:
 
 * `"with-replacement"`: Sample `size` items from the timeline variables with the possibility of choosing the same item multiple time.
 * `"without-replacement"`: Sample `size` items from timeline variables, with each item being selected a maximum of 1 time.
 * `"fixed-repetitions"`: Repeat each item in the timeline variables `size` times, in a random order. Unlike using the `repetitions` parameter, this method allows for consecutive trials to use the same timeline variable set.
 * `"alternate-groups"`: Sample in an alternating order based on a declared group membership. Groups are defined by the `groups` parameter. This parameter takes an array of arrays, where each inner array is a group and the items in the inner array are the indices of the timeline variables in the `timeline_variables` array that belong to that group.
+* `"shuffle-with-constraints"`: Repeat each item in the timeline variables `repetitions` times (once by default), in a random order that follows the rules in the `constraints` parameter, such as "no more than three trials of the same condition in a row".
 * `"custom"`: Write a function that returns a custom order of the timeline variables.
 
 #### Sampling with replacement
@@ -320,8 +322,10 @@ const face_name_procedure = {
 
 This `sample` parameter puts the "Alex" and "Chad" trials in group 1 and the "Beth" and "Dave" trials in group 2. 
 The resulting sample of trials will follow the pattern `group 1` -> `group 2` -> `group 1` -> `group 2`.
- Each trial will be selected only one time. 
+ Each trial will be selected at most one time. 
+The groups should have the same number of trials. If they don't, the sample ends when the smallest group runs out of trials, and the remaining trials of the other groups are not shown.
 If you wanted `group 2` to sometimes be first, you could set `randomize_group_order: true`.
+The order within each group is always random. `randomize_order` is ignored with this type of sampling, because it would undo the alternation.
 
 ```javascript
 const face_name_procedure = {
@@ -339,6 +343,42 @@ const face_name_procedure = {
 	}
 }
 ```
+
+#### Shuffling with constraints
+
+This `sample` parameter shows each trial five times, with no more than three trials of the same condition in a row, and never the same word twice in a row.
+
+```javascript
+const stroop_procedure = {
+	timeline: [...],
+	timeline_variables: [
+		{ word: 'red', color: 'red', condition: 'congruent' },
+		{ word: 'green', color: 'green', condition: 'congruent' },
+		{ word: 'blue', color: 'blue', condition: 'congruent' },
+		{ word: 'red', color: 'green', condition: 'incongruent' },
+		{ word: 'green', color: 'blue', condition: 'incongruent' },
+		{ word: 'blue', color: 'red', condition: 'incongruent' }
+	],
+	sample: {
+		type: 'shuffle-with-constraints',
+		repetitions: 5,
+		constraints: [
+			{ by: 'condition', max_run: 3 },
+			{ by: 'word', max_run: 1 }
+		]
+	}
+}
+```
+
+Each constraint has either `max_run`, the largest number of trials with the same value in a row, or `min_distance`, the smallest number of positions between trials with the same value.
+`by` is the name of the timeline variable to compare, or a function that is called with an object of timeline variables and returns the value to compare. If you leave it out, the constraint applies to repetitions of the same set of timeline variables.
+See [`jsPsych.randomization.shuffleWithConstraints()`](../reference/jspsych-randomization.md#jspsychrandomizationshufflewithconstraints) for details.
+
+If no order that satisfies every constraint is found, an error is thrown. The trials are never shown in an order that breaks a constraint.
+
+The `repetitions` parameter inside `sample` sets how many times each set of timeline variables appears (once by default). All of these trials are shuffled together, so the constraints hold for the whole sequence. In contrast, the `repetitions` parameter of the timeline runs the whole timeline again with a new order, and the constraints don't apply across the boundary between one repetition and the next.
+
+`randomize_order` is ignored with this type of sampling, because it would break the constraints.
 
 #### Custom sampling function
 
