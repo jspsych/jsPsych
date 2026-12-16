@@ -32,7 +32,7 @@ In addition to the [default data collected by all plugins](../overview/plugins.m
 | Name      | Type    | Value                                    |
 | --------- | ------- | ---------------------------------------- |
 | response  | string  | Indicates which key the participant pressed. If no key was pressed before the trial ended, then the value will be `null`. |
-| rt        | numeric | The response time in milliseconds for the participant to make a response. The time is measured from when the stimulus first began playing until the participant made a key response. If no key was pressed before the trial ended, then the value will be `null`. |
+| rt        | numeric | Response time in milliseconds according to the plugin's software timing reference. The reference differs between the Web Audio and HTML audio paths; this field does not measure when sound physically reached the participant. It is `null` if no response was recorded. |
 | stimulus  | string  | Path to the audio file that played during the trial. |
 | rt_key_duration | numeric | The duration in milliseconds that the response key was held down, measured from key press to key release. Only recorded when `wait_for_key_release` is true; null otherwise or when no response was made. |
 
