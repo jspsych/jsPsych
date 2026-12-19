@@ -80,6 +80,13 @@ describe("ExtensionManager", () => {
       manager.onStart([{ type: TestExtension, params: { my: "option" } }]);
       expect(onStartCallback).toHaveBeenCalledWith({ my: "option" });
     });
+
+    it("defaults `params` to an empty object", () => {
+      const manager = new ExtensionManager(dependencies, [{ type: TestExtension }]);
+
+      manager.onStart([{ type: TestExtension }]);
+      expect(manager.extensions.test.on_start).toHaveBeenCalledWith({});
+    });
   });
 
   describe("onLoad()", () => {
@@ -93,6 +100,13 @@ describe("ExtensionManager", () => {
 
       manager.onLoad([{ type: TestExtension, params: { my: "option" } }]);
       expect(onLoadCallback).toHaveBeenCalledWith({ my: "option" });
+    });
+
+    it("defaults `params` to an empty object", () => {
+      const manager = new ExtensionManager(dependencies, [{ type: TestExtension }]);
+
+      manager.onLoad([{ type: TestExtension }]);
+      expect(manager.extensions.test.on_load).toHaveBeenCalledWith({});
     });
   });
 
@@ -116,6 +130,13 @@ describe("ExtensionManager", () => {
         extension_version: ["0.0.1"],
         extension: "result",
       });
+    });
+
+    it("defaults `params` to an empty object", async () => {
+      const manager = new ExtensionManager(dependencies, [{ type: TestExtension }]);
+
+      await manager.onFinish([{ type: TestExtension }]);
+      expect(manager.extensions.test.on_finish).toHaveBeenCalledWith({});
     });
   });
 });

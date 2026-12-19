@@ -66,13 +66,13 @@ export class ExtensionManager {
   }
 
   public onStart(trialExtensionsConfiguration: TrialExtensionsConfiguration = []) {
-    for (const { type, params } of trialExtensionsConfiguration) {
+    for (const { type, params = {} } of trialExtensionsConfiguration) {
       this.getExtensionInstanceByClass(type)?.on_start(params);
     }
   }
 
   public onLoad(trialExtensionsConfiguration: TrialExtensionsConfiguration = []) {
-    for (const { type, params } of trialExtensionsConfiguration) {
+    for (const { type, params = {} } of trialExtensionsConfiguration) {
       this.getExtensionInstanceByClass(type)?.on_load(params);
     }
   }
@@ -81,7 +81,7 @@ export class ExtensionManager {
     trialExtensionsConfiguration: TrialExtensionsConfiguration = []
   ): Promise<Record<string, any>> {
     const results = await Promise.all(
-      trialExtensionsConfiguration.map(({ type, params }) =>
+      trialExtensionsConfiguration.map(({ type, params = {} }) =>
         Promise.resolve(this.getExtensionInstanceByClass(type)?.on_finish(params))
       )
     );
