@@ -186,7 +186,7 @@
           left_category_label: ['BAD', 'OLD'],
           right_category_label: ['GOOD', 'YOUNG'],
           response_ends_trial: true,
-          data: { iat_type: 'practice' }
+          data: { iat_type: 'practice', iat_block: 3 }
         }
       ],
       timeline_variables: [
@@ -253,7 +253,7 @@
             left_category_label: ['BAD', 'OLD'],
             right_category_label: ['GOOD', 'YOUNG'],
             response_ends_trial: true,
-            data: { iat_type: 'bad-old' }
+            data: { iat_type: 'bad-old', iat_block: 4 }
           }
         ],
         timeline_variables: [
@@ -367,7 +367,7 @@
           left_category_label: ['BAD', 'YOUNG'],
           right_category_label: ['GOOD', 'OLD'],
           response_ends_trial: true,
-          data: {iat_type: 'practice'}
+          data: { iat_type: 'practice', iat_block: 6 }
         }
         ],
         timeline_variables: [
@@ -435,7 +435,7 @@
         left_category_label: ['BAD', 'YOUNG'],
         right_category_label: ['GOOD', 'OLD'],
         response_ends_trial: true,
-        data: {iat_type: 'bad-young'}
+        data: { iat_type: 'bad-young', iat_block: 7 }
       }
       ],
       timeline_variables: [
@@ -472,28 +472,71 @@
       repetitions: 2
     };
 
-      var debrief_block = {
-        type: jsPsychHtmlKeyboardResponse,
-        stimulus: function() {
-          // calculate D-score from https://faculty.washington.edu/agg/pdf/GB&N.JPSP.2003.pdf
-          // first find mean RT
-          var bad_old = jsPsych.data.get().filter({iat_type: 'bad-old'}).filterCustom(function(x) { return x.rt < 10000 });
-          var mean_correct_responses_bad_old = bad_old.filter({correct: true}).select('rt').mean();
-          var bad_young = jsPsych.data.get().filter({iat_type: 'bad-young'}).filterCustom(function(x) { return x.rt < 10000 });
-          var mean_correct_responses_bad_young = bad_young.filter({correct: true}).select('rt').mean();
+    function calculateIatDScore(data) {
+      // Greenwald, Nosek, and Banaji (2003), Table 4, D4.
+      // https://faculty.washington.edu/agg/pdf/GB%26N.JPSP.2003.pdf#page=18
+      const blockNumbers = [3, 4, 6, 7];
+      const trials = data.filter(blockNumbers.map((iat_block) => ({ iat_block })));
+      if (!trials.count() ||
+          trials.filterCustom(({ rt }) => rt < 300).count() / trials.count() > 0.1) {
+        return null;
+      }
 
-          // get overall sd
-          var sd = bad_old.join(bad_young).filter({correct: true}).select('rt').sd();
+      // Use the observed RTs, including errors, for both standard deviations.
+      const practiceSD = trials.filter([{ iat_block: 3 }, { iat_block: 6 }]).select('rt').sd();
+      const testSD = trials.filter([{ iat_block: 4 }, { iat_block: 7 }]).select('rt').sd();
+      if (!(practiceSD > 0 && testSD > 0)) {
+        return null;
+      }
 
-          var d = (mean_correct_responses_bad_young - mean_correct_responses_bad_old) / sd;
-
-          return "<p>You're done! Below is some information about how you performed.</p>"+
-            "<p>When the pairs were BAD/YOUNG and GOOD/OLD, it took you an average of <strong>"+Math.floor(mean_correct_responses_bad_young)+"ms</strong> to respond.</p>"+
-            "<p>When the pairs were BAD/OLD and GOOD/YOUNG, it took you an average of <strong>"+Math.floor(mean_correct_responses_bad_old)+"ms</strong> to respond.</p>"+
-            "<p>Your D score, an index of performance that takes into account this difference and the overall level of variability in your responses, is <strong>"+d.toFixed(2)+"</strong></p>"+
-            "<p>For reference, the Project Implicit IAT website labels D scores above 0.15 as a slight bias, scores above 0.35 as a moderate bias, and scores above 0.65 a strong bias.</p>"
+      const blockMeans = {};
+      for (const iat_block of blockNumbers) {
+        const block = trials.filter({ iat_block });
+        const correct = block.filter({ correct: true }).select('rt');
+        if (!correct.count()) {
+          return null;
         }
-      };
+        // These plugins record the first keypress. Replace each error RT
+        // with the block's mean correct RT plus 600 ms when computing the mean.
+        const errorFraction = (block.count() - correct.count()) / block.count();
+        blockMeans[iat_block] = correct.mean() + 600 * errorFraction;
+      }
+
+      const practiceD = (blockMeans[6] - blockMeans[3]) / practiceSD;
+      const testD = (blockMeans[7] - blockMeans[4]) / testSD;
+      return (practiceD + testD) / 2;
+    }
+
+    var debrief_block = {
+      type: jsPsychHtmlKeyboardResponse,
+      stimulus: function() {
+        const data = jsPsych.data.get().filterCustom(({ rt, correct }) =>
+          Number.isFinite(rt) && rt >= 0 && rt <= 10000 && typeof correct === 'boolean'
+        );
+        const d = calculateIatDScore(data);
+        const score = d === null
+          ? '<p>An IAT D score is unavailable for this run.</p>'
+          : '<p>Your IAT D score (D4) is <strong>' + d.toFixed(2) + '</strong>.</p>';
+        const correct = data.filter({ correct: true });
+        const summaries = [
+          { iat_block: 7, pairs: 'BAD/YOUNG and GOOD/OLD' },
+          { iat_block: 4, pairs: 'BAD/OLD and GOOD/YOUNG' }
+        ].map(({ iat_block, pairs }) => {
+          const mean = correct.filter({ iat_block }).select('rt').mean();
+          return mean === undefined ? '' :
+            '<p>Your average correct response time for ' + pairs + ' in the test block was ' +
+            '<strong>' + Math.floor(mean) + ' ms</strong>.</p>';
+        }).join('');
+
+        const scoringNote = '<p>D4 uses the combined practice and test blocks. It excludes ' +
+          'responses longer than 10,000 ms. A score requires a correct response in each combined block ' +
+          'and variation in response times within each block pair. At most 10% of the remaining ' +
+          'responses may be faster than 300 ms.</p>';
+
+        return "<p>You're done! Below is some information about how you performed.</p>" +
+          summaries + score + scoringNote;
+      }
+    };
 
       var timeline = [];
       timeline.push(preload);
