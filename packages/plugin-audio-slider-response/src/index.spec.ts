@@ -19,6 +19,23 @@ beforeEach(() => {
   jest.clearAllMocks();
 });
 
+test("shows ticks at the requested scale values", async () => {
+  const { displayElement, expectFinished } = await startTimeline(
+    [{ type: audioSliderResponse, stimulus: "foo.mp3", min: -10, max: 10, ticks: [-10, -5, 10] }],
+    initJsPsych({ use_webaudio: false })
+  );
+  await flushPromises();
+  const marks = displayElement.querySelector(".jspsych-slider-ticks");
+  expect(marks).not.toBeNull();
+  expect(Array.from(marks.children, (tick: HTMLElement) => tick.style.insetInlineStart)).toEqual([
+    "0%",
+    "25%",
+    "100%",
+  ]);
+  displayElement.querySelector<HTMLButtonElement>("button").click();
+  await expectFinished();
+});
+
 describe("audio-slider-response", () => {
   // this relies on AudioContext, which we haven't mocked yet
   it.skip("works with all defaults", async () => {

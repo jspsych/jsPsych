@@ -2,6 +2,7 @@ import autoBind from "auto-bind";
 import { JsPsych, JsPsychPlugin, ParameterType, TrialType } from "jspsych";
 
 import { AudioPlayerInterface } from "../../jspsych/src/modules/plugin-api/AudioPlayer";
+import { sliderTicks } from "../../shared/slider-ticks";
 import { version } from "../package.json";
 
 const info = <const>{
@@ -32,6 +33,12 @@ const info = <const>{
     step: {
       type: ParameterType.INT,
       default: 1,
+    },
+    /** Numeric values at which to draw visual tick marks. Ticks do not change the allowed responses. */
+    ticks: {
+      type: ParameterType.FLOAT,
+      default: [],
+      array: true,
     },
     /** Labels displayed at equidistant locations on the slider. For example, two labels will be placed at the ends of the
      * slider. Three labels would place two at the ends and one in the middle. Four will place two at the ends, and the
@@ -225,7 +232,9 @@ class AudioSliderResponsePlugin implements JsPsychPlugin<Info> {
     if (!this.params.response_allowed_while_playing) {
       html += " disabled";
     }
-    html += "></input><div>";
+    html += "></input>";
+    html += sliderTicks(this.params.ticks, this.params.min, this.params.max);
+    html += "<div>";
     for (var j = 0; j < this.params.labels.length; j++) {
       var label_width_perc = 100 / (this.params.labels.length - 1);
       var percent_of_range = j * (100 / (this.params.labels.length - 1));

@@ -1,5 +1,6 @@
 import { JsPsych, JsPsychPlugin, ParameterType, TrialType } from "jspsych";
 
+import { sliderTicks } from "../../shared/slider-ticks";
 import { version } from "../package.json";
 
 const info = <const>{
@@ -23,7 +24,7 @@ const info = <const>{
       type: ParameterType.HTML_STRING,
       default: null,
     },
-    /** The width of the video display in pixels. If `null`, the video will take the original video's dimensions, 
+    /** The width of the video display in pixels. If `null`, the video will take the original video's dimensions,
      * or properly scaled with the aspect ratio if the height is also specified.
      */
     width: {
@@ -83,6 +84,12 @@ const info = <const>{
     step: {
       type: ParameterType.INT,
       default: 1,
+    },
+    /** Numeric values at which to draw visual tick marks. Ticks do not change the allowed responses. */
+    ticks: {
+      type: ParameterType.FLOAT,
+      default: [],
+      array: true,
     },
     /**
      * Labels displayed at equidistant locations on the slider. For example, two labels will be placed at the ends
@@ -264,7 +271,9 @@ class VideoSliderResponsePlugin implements JsPsychPlugin<Info> {
     if (!trial.response_allowed_while_playing) {
       html += " disabled";
     }
-    html += "></input><div>";
+    html += "></input>";
+    html += sliderTicks(trial.ticks, trial.min, trial.max);
+    html += "<div>";
     for (var j = 0; j < trial.labels.length; j++) {
       var label_width_perc = 100 / (trial.labels.length - 1);
       var percent_of_range = j * (100 / (trial.labels.length - 1));

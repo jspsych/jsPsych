@@ -12,6 +12,21 @@ function drawRect(c) {
 
 jest.useFakeTimers();
 
+test("shows ticks at the requested scale values", async () => {
+  const { displayElement, expectFinished } = await startTimeline([
+    { type: canvasSliderResponse, stimulus: drawRect, min: -10, max: 10, ticks: [-10, -5, 10] },
+  ]);
+  const marks = displayElement.querySelector(".jspsych-slider-ticks");
+  expect(marks).not.toBeNull();
+  expect(Array.from(marks.children, (tick: HTMLElement) => tick.style.insetInlineStart)).toEqual([
+    "0%",
+    "25%",
+    "100%",
+  ]);
+  displayElement.querySelector<HTMLButtonElement>("button").click();
+  await expectFinished();
+});
+
 describe("canvas-keyboard-response simulation", () => {
   test("data mode works", async () => {
     const timeline = [

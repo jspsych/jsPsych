@@ -11,6 +11,35 @@ afterEach(async () => {
   }
 });
 
+test("shows ticks at the requested scale values", async () => {
+  const { displayElement, expectFinished } = await startTimeline([
+    { type: htmlSliderResponse, stimulus: "How loud?", min: -10, max: 10, ticks: [-10, -5, 10] },
+  ]);
+  const marks = displayElement.querySelector(".jspsych-slider-ticks");
+  expect(marks).not.toBeNull();
+  expect(Array.from(marks.children, (tick: HTMLElement) => tick.style.insetInlineStart)).toEqual([
+    "0%",
+    "25%",
+    "100%",
+  ]);
+  displayElement.querySelector<HTMLButtonElement>("button").click();
+  await expectFinished();
+});
+
+test("ignores duplicate and out-of-range ticks and does not restrict responses to marked values", async () => {
+  const { displayElement, getData, expectFinished } = await startTimeline([
+    { type: htmlSliderResponse, stimulus: "Rating", min: 1, max: 5, ticks: [1, 3, 3, 5, 9, -1] },
+  ]);
+  const marks = displayElement.querySelector(".jspsych-slider-ticks");
+  expect(marks.children).toHaveLength(3);
+  expect(marks.getAttribute("aria-hidden")).toBe("true");
+  const input = displayElement.querySelector<HTMLInputElement>('input[type="range"]');
+  input.value = "2";
+  await clickTarget(displayElement.querySelector("button"));
+  await expectFinished();
+  expect(getData().values()[0].response).toBe(2);
+});
+
 describe("html-slider-response", () => {
   test("displays html stimulus", async () => {
     const { getHTML } = await startTimeline([
@@ -22,6 +51,7 @@ describe("html-slider-response", () => {
       },
     ]);
 
+    expect(getHTML()).not.toContain("jspsych-slider-ticks");
     expect(getHTML()).toContain(
       '<div id="jspsych-html-slider-response-stimulus">this is html</div>'
     );

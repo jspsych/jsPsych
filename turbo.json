@@ -1,5 +1,6 @@
 {
   "$schema": "https://turbo.build/schema.json",
+  "globalDependencies": ["packages/shared/*.ts"],
   "pipeline": {
     "build": {
       "dependsOn": ["^build"],

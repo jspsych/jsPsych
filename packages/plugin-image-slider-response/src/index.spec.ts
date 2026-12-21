@@ -4,6 +4,28 @@ import imageSliderResponse from ".";
 
 jest.useFakeTimers();
 
+test.each([false, true])("shows scale ticks (render_on_canvas: %s)", async (render_on_canvas) => {
+  const { displayElement, expectFinished } = await startTimeline([
+    {
+      type: imageSliderResponse,
+      stimulus: "../media/blue.png",
+      min: -10,
+      max: 10,
+      ticks: [-10, -5, 10],
+      render_on_canvas,
+    },
+  ]);
+  const marks = displayElement.querySelector(".jspsych-slider-ticks");
+  expect(marks).not.toBeNull();
+  expect(Array.from(marks.children, (tick: HTMLElement) => tick.style.insetInlineStart)).toEqual([
+    "0%",
+    "25%",
+    "100%",
+  ]);
+  displayElement.querySelector<HTMLButtonElement>("button").click();
+  await expectFinished();
+});
+
 describe("image-slider-response", () => {
   test("displays image stimulus", async () => {
     const { getHTML, expectFinished, displayElement } = await startTimeline([
