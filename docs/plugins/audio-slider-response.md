@@ -23,6 +23,7 @@ In addition to the [parameters available in all plugins](../overview/plugins.md#
 | max                            | integer          | 100           | Sets the maximum value of the slider     |
 | slider_start                   | integer          | 50            | Sets the starting value of the slider    |
 | step                           | integer          | 1             | Sets the step of the slider. This is the smallest amount by which the slider can change. |
+| ticks | array of numbers | `[]` | Draw visual tick marks at these values between `min` and `max` (inclusive). For example, `[0, 25, 50, 75, 100]` marks five positions on the default scale. Ticks do not change `step` or restrict the response. Duplicates and values outside the range are ignored. |
 | slider_width                   | integer          | null          | Set the width of the slider in pixels. If left null, then the width will be equal to the widest element in the display. |
 | require_movement               | boolean          | false         | If true, the participant must move the slider before clicking the continue button. |
 | prompt                         | string           | null          | This string can contain HTML markup. Any content here will be displayed below the stimulus. The intention is that it can be used to provide a reminder about the action the participant is supposed to take (e.g., which key to press). |

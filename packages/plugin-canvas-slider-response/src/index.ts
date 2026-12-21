@@ -1,5 +1,6 @@
 import { JsPsych, JsPsychPlugin, ParameterType, TrialType } from "jspsych";
 
+import { sliderTicks } from "../../shared/slider-ticks";
 import { version } from "../package.json";
 
 const info = <const>{
@@ -30,6 +31,12 @@ const info = <const>{
     step: {
       type: ParameterType.INT,
       default: 1,
+    },
+    /** Numeric values at which to draw visual tick marks. Ticks do not change the allowed responses. */
+    ticks: {
+      type: ParameterType.FLOAT,
+      default: [],
+      array: true,
     },
     /** Labels displayed at equidistant locations on the slider. For example, two labels will be placed at the ends of the slider. Three labels would place two at the ends and one in the middle. Four will place two at the ends, and the other two will be at 33% and 67% of the slider width. */
     labels: {
@@ -135,6 +142,7 @@ class CanvasSliderResponsePlugin implements JsPsychPlugin<Info> {
       '" step="' +
       trial.step +
       '" style="width: 100%;" id="jspsych-canvas-slider-response-response"></input>';
+    html += sliderTicks(trial.ticks, trial.min, trial.max);
     html += "<div>";
     for (var j = 0; j < trial.labels.length; j++) {
       var width = 100 / (trial.labels.length - 1);

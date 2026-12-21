@@ -9,6 +9,21 @@ beforeAll(() => {
   window.HTMLMediaElement.prototype.pause = () => {};
 });
 
+test("shows ticks at the requested scale values", async () => {
+  const { displayElement, expectFinished } = await startTimeline([
+    { type: videoSliderResponse, stimulus: ["foo.mp4"], min: -10, max: 10, ticks: [-10, -5, 10] },
+  ]);
+  const marks = displayElement.querySelector(".jspsych-slider-ticks");
+  expect(marks).not.toBeNull();
+  expect(Array.from(marks.children, (tick: HTMLElement) => tick.style.insetInlineStart)).toEqual([
+    "0%",
+    "25%",
+    "100%",
+  ]);
+  displayElement.querySelector<HTMLButtonElement>("button").click();
+  await expectFinished();
+});
+
 describe("video-slider-response", () => {
   test("throws error when stimulus is not array #1537", async () => {
     const jsPsych = initJsPsych();
