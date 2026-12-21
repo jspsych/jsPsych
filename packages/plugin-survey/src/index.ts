@@ -1,3 +1,4 @@
+import "survey-core/survey.i18n"; // Registers SurveyJS's built-in UI translations
 import "survey-js-ui"; // Side-effect import: this registers the vanilla JS UI components
 
 // import SurveyJS dependencies: survey-core and survey-knockout-ui (UI theme): https://surveyjs.io/documentation/surveyjs-architecture#surveyjs-packages

@@ -14,6 +14,7 @@ The following people have contributed to the development of jsPsych by writing c
 * Cherrie Chang - https://github.com/cherriechang
 * Steve Chao - https://github.com/stchao
 * Zhanwen "Phil" Chen - https://github.com/zhanwenchen
+* Mark Colley - https://github.com/M-Colley
 * cthorey - https://github.com/cthorey
 * Guy Davidson - https://github.com/guydav
 * Kristin Diep - https://github.com/kristiyip

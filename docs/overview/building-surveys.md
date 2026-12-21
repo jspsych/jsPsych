@@ -53,8 +53,10 @@ SurveyJS has some more specific features that some researchers might find useful
 - [Carry responses forward from a dynamic matrix/panel](https://surveyjs.io/form-library/examples/pipe-answers-from-dynamic-matrix-or-panel/vanillajs)
 - [Conditional visibility for elements/questions](https://surveyjs.io/form-library/documentation/design-survey/conditional-logic#conditional-visibility) (see also [this example](https://surveyjs.io/form-library/examples/implement-conditional-logic-to-change-question-visibility/vanillajs))
 - Special choices for multi-choice-type questions: [None](https://surveyjs.io/form-library/documentation/api-reference/radio-button-question-model#showNoneItem), [Other](https://surveyjs.io/form-library/documentation/api-reference/radio-button-question-model#showOtherItem), [Select All](https://surveyjs.io/form-library/documentation/api-reference/checkbox-question-model#showSelectAllItem), [Refuse to answer](https://surveyjs.io/form-library/documentation/api-reference/radio-button-question-model#showRefuseItem), and [Don't know](https://surveyjs.io/form-library/documentation/api-reference/radio-button-question-model#showDontKnowItem)
-- [Localization](https://surveyjs.io/form-library/examples/survey-localization/vanillajs) (adapting the survey's language based on a country/region value)
+- [Localization](https://surveyjs.io/form-library/documentation/survey-localization)
 - [Text piping](https://surveyjs.io/form-library/examples/text-piping-in-surveys/vanillajs) (dynamically insert text into questions/answers based on previous responses)
+
+Set `locale` in `survey_json` to translate built-in navigation labels and validation messages. For example, use `locale: "de"` for German. Provide translations for your survey's question titles and answer choices in the survey JSON.
 
 You can find realistic examples on the [SurveyJS examples/demos page](https://surveyjs.io/form-library/examples/overview). And to view all of the survey-level options, see the [Survey API documentation](https://surveyjs.io/form-library/documentation/api-reference/survey-data-model).
 
