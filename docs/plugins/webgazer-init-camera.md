@@ -4,6 +4,8 @@ Current version: 2.1.0. [See version history](https://github.com/jspsych/jsPsych
 
 This plugin initializes the camera and helps the participant center their face in the camera view for using the the [WebGazer extension](../extensions/webgazer.md). For a narrative description of eye tracking with jsPsych, see the [eye tracking overview](../overview/eye-tracking.md). 
 
+The camera preview appears below the jsPsych progress bar when the bar is enabled. Participants can scroll the instructions and continue button in the space below the preview.
+
 ## Parameters
 
 In addition to the [parameters available in all plugins](../overview/plugins.md#parameters-available-in-all-plugins), this plugin accepts the following parameters. Parameters with a default value of *undefined* must be specified. Other parameters can be left unspecified if the default value is acceptable.
