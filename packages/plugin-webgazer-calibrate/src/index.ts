@@ -7,7 +7,7 @@ const info = <const>{
   name: "webgazer-calibrate",
   version: version,
   parameters: {
-    /** Array of points in `[x,y]` coordinates. Specified as a percentage of the screen width and height, from the left and top edge. The default grid is 9 points. */
+    /** Array of points in `[x,y]` coordinates. Specified as a percentage of the browser viewport width and height, from the left and top edge. The default grid is 9 points. */
     calibration_points: {
       type: ParameterType.INT, // TO DO: nested array, so different type?
       default: [
@@ -86,7 +86,7 @@ class WebgazerCalibratePlugin implements JsPsychPlugin<Info> {
     const extension = this.jsPsych.extensions.webgazer as WebGazerExtension;
 
     var html = `
-          <div id='webgazer-calibrate-container' style='position: relative; width:100vw; height:100vh'>
+          <div id='webgazer-calibrate-container' style='position: fixed; inset: 0;'>
           </div>`;
 
     display_element.innerHTML = html;

@@ -24,7 +24,7 @@ const info = <const>{
       array: true,
     },
     /**
-     * Are the validation_points specified as percentages of screen width and height, or the distance in pixels from the center of the screen?
+     * Are the validation_points specified as percentages of the browser viewport width and height, or the distance in pixels from the center of the viewport?
      * Options are 'percent' and 'center-offset-pixels'
      */
     validation_point_coordinates: {
@@ -133,7 +133,7 @@ class WebgazerValidatePlugin implements JsPsychPlugin<Info> {
     trial_data.validation_points = null;
 
     var html = `
-        <div id='webgazer-validate-container' style='position: relative; width:100vw; height:100vh; overflow: hidden;'>
+        <div id='webgazer-validate-container' style='position: fixed; inset: 0; overflow: hidden;'>
         </div>`;
 
     display_element.innerHTML = html;

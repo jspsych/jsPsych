@@ -56,71 +56,103 @@ class WebgazerInitCameraPlugin implements JsPsychPlugin<Info> {
     let trial_complete;
 
     var start_time = performance.now();
-    var load_time: number;
-
-    // function to end trial when it is time
-    const end_trial = () => {
-      extension.pause();
-      extension.hideVideo();
-
-      // gather the data to store for the trial
-      var trial_data = {
-        load_time: load_time,
-      };
-
-      document.querySelector("#webgazer-center-style").remove();
-
-      // move on to the next trial
-      this.jsPsych.finishTrial(trial_data);
-
-      trial_complete();
-    };
+    const container = document.createElement("div");
+    container.id = "webgazer-init-container";
+    display_element.replaceChildren(container);
 
     const showTrial = () => {
+      if (!container.isConnected) {
+        return;
+      }
       on_load();
-
-      load_time = Math.round(performance.now() - start_time);
-
-      var style = `
-          <style id="webgazer-center-style">
-            #webgazerVideoContainer { top: 20px !important; left: calc(50% - 160px) !important;}
-          </style>
-        `;
-      document.querySelector("head").insertAdjacentHTML("beforeend", style);
-
-      var html = `
-          <div id='webgazer-init-container' style='position: relative; width:100vw; height:100vh'>
+      const load_time = Math.round(performance.now() - start_time);
+      container.style.cssText = "position: fixed; inset: 0; display: flex; flex-direction: column;";
+      container.innerHTML = `
+          <style id='webgazer-center-style'></style>
+          <div class='jspsych-webgazer-preview-space' aria-hidden='true' style='flex: none;'></div>
+          <div role='region' aria-label='Camera setup instructions' tabindex='0'
+            style='min-height: 0; overflow: auto; width: 100%; max-width: 800px; margin-inline: auto; box-sizing: border-box; padding: 0 16px 16px; overflow-wrap: anywhere;'>
+            ${trial.instructions}
+            <button id='jspsych-wg-cont' class='jspsych-btn' disabled>${trial.button_text}</button>
           </div>`;
-
-      display_element.innerHTML = html;
-
       extension.showVideo();
       extension.resume();
 
-      var wg_container = display_element.querySelector("#webgazer-init-container");
+      const spacer = container.querySelector<HTMLElement>(".jspsych-webgazer-preview-space");
+      const style = container.querySelector("#webgazer-center-style");
+      const button = container.querySelector<HTMLButtonElement>("#jspsych-wg-cont");
+      const progressBar = this.jsPsych
+        .getDisplayContainerElement()
+        .querySelector("#jspsych-progressbar-container");
+      const preview = document.getElementById("webgazerVideoContainer");
 
-      wg_container.innerHTML = `
-          <div style='position: absolute; top: max(260px, 40%); left: calc(50% - 400px); width:800px;'>
-          ${trial.instructions}
-          <button id='jspsych-wg-cont' class='jspsych-btn' disabled>${trial.button_text}</button>
-          </div>`;
+      const updateLayout = () => {
+        const progressBottom = Math.max(0, progressBar?.getBoundingClientRect().bottom ?? 0);
+        container.style.top = `${progressBottom}px`;
+        if (!preview?.offsetWidth || !preview.offsetHeight) {
+          return;
+        }
 
-      if (is_face_detect_green()) {
-        (document.querySelector("#jspsych-wg-cont") as HTMLButtonElement).disabled = false;
-      } else {
-        var observer = new MutationObserver(face_detect_event_observer);
-        observer.observe(document, {
-          attributes: true,
-          attributeFilter: ["style"],
-          subtree: true,
-        });
+        // Scale the whole preview so the feedback box follows the video. Reserve space for text.
+        const scale = Math.min(
+          1,
+          container.clientWidth / preview.offsetWidth,
+          container.clientHeight / 2 / preview.offsetHeight
+        );
+        const margin = 20;
+        spacer.style.height = `${margin + preview.offsetHeight * scale}px`;
+        style.textContent = `#webgazerVideoContainer {
+          top: ${progressBottom + margin}px !important;
+          left: 50% !important;
+          transform: translateX(-50%) scale(${scale}) !important;
+          transform-origin: top center !important;
+        }`;
+      };
+      updateLayout();
+      window.addEventListener("resize", updateLayout);
+      const resizeObserver =
+        typeof ResizeObserver === "undefined" ? null : new ResizeObserver(updateLayout);
+      if (progressBar) {
+        resizeObserver?.observe(progressBar);
+      }
+      if (preview) {
+        resizeObserver?.observe(preview);
       }
 
-      document.querySelector("#jspsych-wg-cont").addEventListener("click", () => {
-        if (observer) {
-          observer.disconnect();
+      const updateFaceFeedback = () => {
+        const box = document.getElementById("webgazerFaceFeedbackBox");
+        if (box?.style.borderColor === "green") {
+          button.disabled = false;
+        } else if (box?.style.borderColor === "red") {
+          button.disabled = true;
         }
-        end_trial();
+      };
+      const cleanup = () => {
+        observer.disconnect();
+        resizeObserver?.disconnect();
+        window.removeEventListener("resize", updateLayout);
+        extension.pause();
+        extension.hideVideo();
+        style.remove();
+      };
+      const observer = new MutationObserver(() => {
+        if (!container.isConnected) {
+          cleanup();
+        } else {
+          updateFaceFeedback();
+        }
+      });
+      updateFaceFeedback();
+      observer.observe(document, {
+        attributes: true,
+        attributeFilter: ["style"],
+        childList: true,
+        subtree: true,
+      });
+      button.addEventListener("click", () => {
+        cleanup();
+        this.jsPsych.finishTrial({ load_time });
+        trial_complete();
       });
     };
 
@@ -131,40 +163,15 @@ class WebgazerInitCameraPlugin implements JsPsychPlugin<Info> {
           showTrial();
         })
         .catch((error) => {
+          if (!container.isConnected) {
+            return;
+          }
           console.log(error);
           display_element.innerHTML = `<p>The experiment cannot continue because the eye tracker failed to start.</p>
               <p>This may be because of a technical problem or because you did not grant permission for the page to use your camera.</p>`;
         });
     } else {
       showTrial();
-    }
-
-    function is_face_detect_green() {
-      if (document.querySelector("#webgazerFaceFeedbackBox")) {
-        return (
-          (document.querySelector("#webgazerFaceFeedbackBox") as HTMLElement).style.borderColor ==
-          "green"
-        );
-      } else {
-        return false;
-      }
-    }
-
-    function face_detect_event_observer(mutationsList, observer) {
-      if (mutationsList[0].target == document.querySelector("#webgazerFaceFeedbackBox")) {
-        if (
-          mutationsList[0].type == "attributes" &&
-          mutationsList[0].target.style.borderColor == "green"
-        ) {
-          (document.querySelector("#jspsych-wg-cont") as HTMLButtonElement).disabled = false;
-        }
-        if (
-          mutationsList[0].type == "attributes" &&
-          mutationsList[0].target.style.borderColor == "red"
-        ) {
-          (document.querySelector("#jspsych-wg-cont") as HTMLButtonElement).disabled = true;
-        }
-      }
     }
 
     return new Promise((resolve) => {
