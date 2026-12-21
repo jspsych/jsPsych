@@ -20,8 +20,8 @@ In addition to the [parameters available in all plugins](../overview/plugins.md#
 | left_category_label     | string           | ['left']                                 | An array that contains the words/labels associated with a certain stimulus. The labels are aligned to the left side of the page. |
 | right_category_label    | string           | ['right']                                | An array that contains the words/labels associated with a certain stimulus. The labels are aligned to the right side of the page. |
 | stim_key_association    | string           | *undefined*                              | Either 'left' or 'right'. This indicates whether the stimulus is associated with the key press and category on the left or right side of the page (`left_category_key` or `right_category_key`). |
-| key_to_move_forward     | array of strings | "ALL_KEYS"                         | This array contains the characters the participant is allowed to press to move on to the next trial if their key press was incorrect and feedback was displayed. Can also have 'other key' as an option which will only allow the user to select the right key to move forward. |
-| trial_duration          | numeric          | null                                     | How long to wait for the participant to make a response before ending the trial in milliseconds. If the participant fails to make a response before this timer is reached, the participant's response will be recorded as `null` for the trial and the trial will end. If the value of this parameter is `null`, then the trial will wait for a response indefinitely. |
+| key_to_move_forward | array of strings or `"ALL_KEYS"` | `"ALL_KEYS"` | Keys that dismiss feedback after an incorrect response. `"ALL_KEYS"` accepts any key. This applies when `display_feedback` and `response_ends_trial` are `true` and `force_correct_key_press` is `false`. |
+| trial_duration          | numeric          | null                                     | Maximum trial duration in milliseconds, including any time spent waiting for a correction after an incorrect response. If the participant has yet to respond at the deadline, the trial records a `null` response. A value of `null` disables the deadline. |
 | response_ends_trial     | boolean          | true                                     | If true, then the trial will end whenever the participant makes a response (assuming they make their response before the cutoff specified by the `trial_duration` parameter). If false, then the trial will continue until the value for `trial_duration` is reached. You can use this parameter to force the participant to view a stimulus for a fixed amount of time, even if they respond before the time is complete. |
 
 ## Data Generated
@@ -71,7 +71,7 @@ import iatHtml from '@jspsych/plugin-iat-html';
             bottom_instructions: '<p>If you press the wrong key, a red X will appear. Press the other key to continue</p>',
             force_correct_key_press: true,
             display_feedback: true,
-            trial_duration: 3000, //Only if display_feedback is false
+            trial_duration: 3000,
             left_category_key: 'e',
             right_category_key: 'i',
             left_category_label: ['OLD','GOOD'],
