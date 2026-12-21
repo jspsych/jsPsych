@@ -20,6 +20,33 @@ We've also changed the behavior of `on_timeline_start` and `on_timeline_finish` 
 Previously these events executed on every repetition of a timeline. 
 If you relied on the old behavior, you can nest the timeline with the `on_timeline_start` or `on_timeline_finish` inside the timeline that repeats.
 
+## Adding trials at runtime
+
+Version 8 removed `jsPsych.addNodeToEndOfTimeline()`. In v8.1 and later, call `push()` on the same timeline array you passed to `jsPsych.run()`. This example appends a follow-up trial in `on_finish` when the participant presses Y.
+
+```js
+const jsPsych = initJsPsych();
+const followUp = {
+  type: jsPsychHtmlKeyboardResponse,
+  stimulus: 'Follow-up. Press any key to finish.',
+};
+
+const timeline = [{
+  type: jsPsychHtmlKeyboardResponse,
+  stimulus: 'Press y to see a follow-up or n to finish.',
+  choices: ['y', 'n'],
+  on_finish: (data) => {
+    if (data.response === 'y') {
+      timeline.push(followUp);
+    }
+  },
+}];
+
+jsPsych.run(timeline);
+```
+
+You can also append a nested timeline with `timeline.push({ timeline: [followUp] })`. See [modifying timelines at runtime](../overview/timeline.md#modifying-timelines-at-runtime) for more examples.
+
 ## Timeline Variables
 
 We've split the functionality of `jsPsych.timelineVariable()` into two different functions to reflect the two different use cases. 
