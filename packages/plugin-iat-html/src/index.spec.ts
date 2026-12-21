@@ -5,6 +5,54 @@ import iatHtml from ".";
 jest.useFakeTimers();
 
 describe("iat-html plugin", () => {
+  test.each([
+    { name: "with no response", response: null },
+    { name: "while waiting for a correction", response: "j" },
+  ])("ends at the deadline $name", async ({ response }) => {
+    const { getData, expectRunning, expectFinished } = await startTimeline([
+      {
+        type: iatHtml,
+        stimulus: "<p>First trial</p>",
+        stim_key_association: "left",
+        left_category_key: "f",
+        right_category_key: "j",
+        display_feedback: true,
+        force_correct_key_press: true,
+        trial_duration: 500,
+      },
+      {
+        type: iatHtml,
+        stimulus: "<p>Second trial</p>",
+        stim_key_association: "left",
+        left_category_key: "a",
+        right_category_key: "b",
+      },
+    ]);
+
+    if (response !== null) {
+      await pressKey(response);
+    }
+    jest.advanceTimersByTime(499);
+    expect(getData().values()).toHaveLength(0);
+
+    jest.advanceTimersByTime(1);
+    await expectRunning();
+    const rows = getData().values();
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({ response, correct: false });
+    if (response === null) {
+      expect(rows[0].rt).toBeNull();
+    }
+
+    await pressKey("f");
+    await expectRunning();
+    expect(getData().values()).toHaveLength(1);
+
+    await pressKey("a");
+    await expectFinished();
+    expect(getData().values()[1]).toMatchObject({ response: "a", correct: true });
+  });
+
   test("displays html by default", async () => {
     const { getHTML, expectFinished } = await startTimeline([
       {
@@ -157,7 +205,7 @@ describe("iat-html plugin", () => {
     await expectFinished();
   });
 
-  test("trial duration should end trial after time has elapsed; only if display_feedback is false", async () => {
+  test("ends at trial_duration when a response does not end the trial", async () => {
     const { getHTML, expectFinished } = await startTimeline([
       {
         type: iatHtml,

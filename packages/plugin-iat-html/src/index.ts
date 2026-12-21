@@ -35,9 +35,9 @@ const info = <const>{
       array: true,
       default: ["right"],
     },
-    /** This array contains the characters the participant is allowed to press to move on to the next trial if their key
-     * press was incorrect and feedback was displayed. Can also have 'other key' as an option which will only allow the
-     * user to select the right key to move forward.  */
+    /** Keys that dismiss feedback after an incorrect response. `"ALL_KEYS"` accepts any key.
+     * This applies when `display_feedback` and `response_ends_trial` are true and
+     * `force_correct_key_press` is false. */
     key_to_move_forward: {
       type: ParameterType.KEYS,
       default: "ALL_KEYS",
@@ -84,10 +84,9 @@ const info = <const>{
       type: ParameterType.BOOL,
       default: true,
     },
-    /** How long to wait for the participant to make a response before ending the trial in milliseconds. If the
-     * participant fails to make a response before this timer is reached, the participant's response will be
-     * recorded as `null` for the trial and the trial will end. If the value of this parameter is `null`, then
-     * the trial will wait for a response indefinitely. */
+    /** Maximum trial duration in milliseconds, including any time spent waiting for a correction after an
+     * incorrect response. If the participant has yet to respond at the deadline, the trial records a `null`
+     * response. A value of `null` disables the deadline. */
     trial_duration: {
       type: ParameterType.INT,
       default: null,
@@ -201,6 +200,7 @@ class IatHtmlPlugin implements JsPsychPlugin<Info> {
       key: null,
       correct: false,
     };
+    let keyboardListener: ReturnType<JsPsych["pluginAPI"]["getKeyboardResponse"]>;
 
     // function to end trial when it is time
     const end_trial = () => {
@@ -254,12 +254,12 @@ class IatHtmlPlugin implements JsPsychPlugin<Info> {
           if (trial.response_ends_trial && trial.display_feedback == true) {
             wImg.style.visibility = "visible";
             if (trial.force_correct_key_press) {
-              var keyListener = this.jsPsych.pluginAPI.getKeyboardResponse({
+              keyboardListener = this.jsPsych.pluginAPI.getKeyboardResponse({
                 callback_function: end_trial,
                 valid_responses: [trial.right_category_key],
               });
             } else {
-              var keyListener = this.jsPsych.pluginAPI.getKeyboardResponse({
+              keyboardListener = this.jsPsych.pluginAPI.getKeyboardResponse({
                 callback_function: end_trial,
                 valid_responses: trial.key_to_move_forward,
               });
@@ -283,12 +283,12 @@ class IatHtmlPlugin implements JsPsychPlugin<Info> {
           if (trial.response_ends_trial && trial.display_feedback == true) {
             wImg.style.visibility = "visible";
             if (trial.force_correct_key_press) {
-              var keyListener = this.jsPsych.pluginAPI.getKeyboardResponse({
+              keyboardListener = this.jsPsych.pluginAPI.getKeyboardResponse({
                 callback_function: end_trial,
                 valid_responses: [trial.left_category_key],
               });
             } else {
-              var keyListener = this.jsPsych.pluginAPI.getKeyboardResponse({
+              keyboardListener = this.jsPsych.pluginAPI.getKeyboardResponse({
                 callback_function: end_trial,
                 valid_responses: trial.key_to_move_forward,
               });
@@ -303,7 +303,7 @@ class IatHtmlPlugin implements JsPsychPlugin<Info> {
 
     // start the response listener
     if (trial.left_category_key != "NO_KEYS" && trial.right_category_key != "NO_KEYS") {
-      var keyboardListener = this.jsPsych.pluginAPI.getKeyboardResponse({
+      keyboardListener = this.jsPsych.pluginAPI.getKeyboardResponse({
         callback_function: after_response,
         valid_responses: [trial.left_category_key, trial.right_category_key],
         rt_method: "performance",
@@ -313,7 +313,7 @@ class IatHtmlPlugin implements JsPsychPlugin<Info> {
     }
 
     // end trial if time limit is set
-    if (trial.trial_duration !== null && trial.response_ends_trial != true) {
+    if (trial.trial_duration !== null) {
       this.jsPsych.pluginAPI.setTimeout(() => {
         end_trial();
       }, trial.trial_duration);
