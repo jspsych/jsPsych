@@ -1,5 +1,6 @@
 import { clickTarget, startTimeline } from "@jspsych/test-utils";
 import { initJsPsych } from "jspsych";
+import type { Model } from "survey-core";
 
 import survey from ".";
 
@@ -34,6 +35,31 @@ describe("survey plugin", () => {
     ]);
 
     await expectRunning();
+  });
+
+  test("localizes navigation and required errors from the survey JSON locale", async () => {
+    let model: Model;
+    const { displayElement, expectRunning } = await startTimeline([
+      {
+        type: survey,
+        survey_json: {
+          locale: "de",
+          elements: [{ type: "text", name: "question", isRequired: true }],
+        },
+        survey_function: (surveyModel: Model) => {
+          model = surveyModel;
+        },
+      },
+    ]);
+    await expectRunning();
+
+    const completeButton = displayElement.querySelector<HTMLInputElement>(
+      'input[type="button"].sd-navigation__complete-btn'
+    );
+    expect(completeButton.value).toBe("Abschließen");
+    expect(model.validate()).toBe(false);
+    await expectRunning();
+    expect(displayElement.textContent).toContain("Bitte beantworten Sie diese Frage.");
   });
 
   test("works with empty JSON and a survey function", async () => {
