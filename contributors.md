@@ -33,6 +33,7 @@ The following people have contributed to the development of jsPsych by writing c
 * Chris Jungerius - https://github.com/cjungerius
 * George Kachergis - https://github.com/kachergis
 * Yul Kang - https://github.com/yulkang
+* Ali Karaki - https://github.com/Ali-Karaki
 * Spencer King - https://github.com/spencerking
 * Jana Klaus - https://github.com/janakl4us
 * Ethan Knights - https://github.com/ethanknights
