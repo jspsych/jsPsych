@@ -32,6 +32,7 @@ export class MediaAPI {
   // audio //
   private context: AudioContext = null;
   private audio_buffers = [];
+  private audio_load_promises = new Map<string, Promise<AudioPlayer>>();
 
   audioContext(): AudioContext {
     if (this.context && this.context.state !== "running") {
@@ -44,13 +45,32 @@ export class MediaAPI {
     if (this.audio_buffers[audioID] instanceof AudioPlayer) {
       return this.audio_buffers[audioID];
     } else {
-      this.audio_buffers[audioID] = new AudioPlayer(audioID, {
-        useWebAudio: this.useWebaudio,
-        audioContext: this.context,
-      });
-      await this.audio_buffers[audioID].load();
-      return this.audio_buffers[audioID];
+      return this.loadAudioPlayer(audioID);
     }
+  }
+
+  /**
+   * Loads an audio file and adds it to `audio_buffers` once it is ready to be played. Calls for a
+   * file that is still loading share the same promise.
+   */
+  private loadAudioPlayer(audioID: string): Promise<AudioPlayer> {
+    if (!this.audio_load_promises.has(audioID)) {
+      const load = async () => {
+        const player = new AudioPlayer(audioID, {
+          useWebAudio: this.useWebaudio,
+          audioContext: this.context,
+        });
+        try {
+          await player.load();
+          this.audio_buffers[audioID] = player;
+          return player;
+        } finally {
+          this.audio_load_promises.delete(audioID);
+        }
+      };
+      this.audio_load_promises.set(audioID, load());
+    }
+    return this.audio_load_promises.get(audioID);
   }
 
   // preloading stimuli //
@@ -82,12 +102,7 @@ export class MediaAPI {
           callback_complete();
         }
       } else {
-        this.audio_buffers[file] = new AudioPlayer(file, {
-          useWebAudio: this.useWebaudio,
-          audioContext: this.context,
-        });
-        this.audio_buffers[file]
-          .load()
+        this.loadAudioPlayer(file)
           .then(() => {
             n_loaded++;
             callback_load(file);
