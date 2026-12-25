@@ -23,7 +23,7 @@ const info = <const>{
       type: ParameterType.HTML_STRING,
       default: null,
     },
-    /** The width of the video display in pixels. If `null`, the video will take the original video's dimensions, 
+    /** The width of the video display in pixels. If `null`, the video will take the original video's dimensions,
      * or properly scaled with the aspect ratio if the height is also specified.
      */
     width: {
@@ -241,6 +241,12 @@ class VideoSliderResponsePlugin implements JsPsychPlugin<Info> {
     }
     video_html += "</video>";
 
+    // The prompt names the slider for screen readers, or the labels if there is no prompt.
+    const slider_name =
+      trial.prompt !== null
+        ? 'aria-labelledby="jspsych-video-slider-response-prompt" aria-describedby="jspsych-video-slider-response-labels"'
+        : 'aria-labelledby="jspsych-video-slider-response-labels"';
+
     var html = '<div id="jspsych-video-slider-response-wrapper" style="margin: 100px 0px;">';
     html += '<div id="jspsych-video-slider-response-stimulus">' + video_html + "</div>";
     html +=
@@ -260,11 +266,12 @@ class VideoSliderResponsePlugin implements JsPsychPlugin<Info> {
       trial.max +
       '" step="' +
       trial.step +
-      '" id="jspsych-video-slider-response-response"';
+      '" id="jspsych-video-slider-response-response" ' +
+      slider_name;
     if (!trial.response_allowed_while_playing) {
       html += " disabled";
     }
-    html += "></input><div>";
+    html += '></input><div id="jspsych-video-slider-response-labels">';
     for (var j = 0; j < trial.labels.length; j++) {
       var label_width_perc = 100 / (trial.labels.length - 1);
       var percent_of_range = j * (100 / (trial.labels.length - 1));
@@ -290,7 +297,7 @@ class VideoSliderResponsePlugin implements JsPsychPlugin<Info> {
 
     // add prompt if there is one
     if (trial.prompt !== null) {
-      html += "<div>" + trial.prompt + "</div>";
+      html += `<div id="jspsych-video-slider-response-prompt">${trial.prompt}</div>`;
     }
 
     // add submit button

@@ -155,6 +155,13 @@ class ImageSliderResponsePlugin implements JsPsychPlugin<Info> {
     // half of the thumb width value from jspsych.css, used to adjust the label positions
     var half_thumb_width = 7.5;
 
+    // The prompt names the slider for screen readers, or the labels if there is no prompt.
+    const slider_name =
+      trial.prompt !== null
+        ? 'aria-labelledby="jspsych-image-slider-response-prompt" aria-describedby="jspsych-image-slider-response-labels"'
+        : 'aria-labelledby="jspsych-image-slider-response-labels"';
+    const prompt_html = `<div id="jspsych-image-slider-response-prompt" style="display: contents;">${trial.prompt}</div>`;
+
     if (trial.render_on_canvas) {
       var image_drawn = false;
       // first clear the display element (because the render_on_canvas method appends to display_element instead of overwriting it with .innerHTML)
@@ -224,8 +231,10 @@ class ImageSliderResponsePlugin implements JsPsychPlugin<Info> {
         trial.max +
         '" step="' +
         trial.step +
-        '" id="jspsych-image-slider-response-response"></input>';
-      html += "<div>";
+        '" id="jspsych-image-slider-response-response" ' +
+        slider_name +
+        "></input>";
+      html += '<div id="jspsych-image-slider-response-labels">';
       for (var j = 0; j < trial.labels.length; j++) {
         var label_width_perc = 100 / (trial.labels.length - 1);
         var percent_of_range = j * (100 / (trial.labels.length - 1));
@@ -260,7 +269,7 @@ class ImageSliderResponsePlugin implements JsPsychPlugin<Info> {
       }
       // add prompt if there is one
       if (trial.prompt !== null) {
-        display_element.insertAdjacentHTML("beforeend", trial.prompt);
+        display_element.insertAdjacentHTML("beforeend", prompt_html);
       }
       // add submit button
       var submit_btn = document.createElement("button") as HTMLButtonElement;
@@ -304,8 +313,10 @@ class ImageSliderResponsePlugin implements JsPsychPlugin<Info> {
         trial.max +
         '" step="' +
         trial.step +
-        '" id="jspsych-image-slider-response-response"></input>';
-      html += "<div>";
+        '" id="jspsych-image-slider-response-response" ' +
+        slider_name +
+        "></input>";
+      html += '<div id="jspsych-image-slider-response-labels">';
       for (var j = 0; j < trial.labels.length; j++) {
         var label_width_perc = 100 / (trial.labels.length - 1);
         var percent_of_range = j * (100 / (trial.labels.length - 1));
@@ -330,7 +341,7 @@ class ImageSliderResponsePlugin implements JsPsychPlugin<Info> {
       html += "</div>";
 
       if (trial.prompt !== null) {
-        html += trial.prompt;
+        html += prompt_html;
       }
 
       // add submit button

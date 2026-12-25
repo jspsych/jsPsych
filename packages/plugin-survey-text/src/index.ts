@@ -161,7 +161,8 @@ class SurveyTextPlugin implements JsPsychPlugin<Info> {
         '<div id="jspsych-survey-text-' +
         question_index +
         '" class="jspsych-survey-text-question" style="margin: 2em 0em;">';
-      html += '<p class="jspsych-survey-text">' + question.prompt + "</p>";
+      const prompt_id = "jspsych-survey-text-prompt-" + question_index;
+      html += `<p id="${prompt_id}" class="jspsych-survey-text">${question.prompt}</p>`;
       var autofocus = i == 0 ? "autofocus" : "";
       var req = question.required ? "required" : "";
       if (question.rows == 1) {
@@ -172,6 +173,8 @@ class SurveyTextPlugin implements JsPsychPlugin<Info> {
           question_index +
           '" data-name="' +
           question.name +
+          '" aria-labelledby="' +
+          prompt_id +
           '" size="' +
           question.columns +
           '" ' +
@@ -189,6 +192,8 @@ class SurveyTextPlugin implements JsPsychPlugin<Info> {
           question_index +
           '" data-name="' +
           question.name +
+          '" aria-labelledby="' +
+          prompt_id +
           '" cols="' +
           question.columns +
           '" rows="' +

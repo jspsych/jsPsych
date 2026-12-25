@@ -2,14 +2,34 @@ import { clickTarget, simulateTimeline, startTimeline } from "@jspsych/test-util
 
 import surveyText from ".";
 
-const selectInput = (
-  inputId: number,
-  displayElement: HTMLElement
-) => displayElement.querySelector<HTMLInputElement>(`#input-${inputId}`);
+const selectInput = (inputId: number, displayElement: HTMLElement) =>
+  displayElement.querySelector<HTMLInputElement>(`#input-${inputId}`);
 
 jest.useFakeTimers();
 
 describe("survey-text plugin", () => {
+  test("connects each answer to its question for screen readers", async () => {
+    const { displayElement, expectFinished } = await startTimeline([
+      {
+        type: surveyText,
+        questions: [
+          { prompt: "First question?", rows: 1 },
+          { prompt: "Second question?", rows: 3 },
+        ],
+        randomize_question_order: true,
+      },
+    ]);
+
+    ["First question?", "Second question?"].forEach((prompt, i) => {
+      const element = displayElement.querySelector(`#input-${i}`);
+      const name = displayElement.querySelector("#" + element.getAttribute("aria-labelledby"));
+      expect(name.textContent).toBe(prompt);
+    });
+
+    await clickTarget(displayElement.querySelector("#jspsych-survey-text-next"));
+    await expectFinished();
+  });
+
   test("default parameters work correctly", async () => {
     const { displayElement, expectFinished } = await startTimeline([
       {

@@ -168,6 +168,7 @@ class SurveyMultiSelectPlugin implements JsPsychPlugin<Info> {
         question_classes.push(_join(plugin_id_name, "horizontal"));
       }
 
+      const prompt_id = _join(plugin_id_name, "prompt", question_id);
       trial_form.innerHTML +=
         '<div id="' +
         _join(plugin_id_name, question_id) +
@@ -175,13 +176,17 @@ class SurveyMultiSelectPlugin implements JsPsychPlugin<Info> {
         question.name +
         '" class="' +
         question_classes.join(" ") +
+        '" role="group" aria-labelledby="' +
+        prompt_id +
         '"></div>';
 
       var question_selector = _join(plugin_id_selector, question_id);
 
       // add question text
       display_element.querySelector(question_selector).innerHTML +=
-        '<p id="survey-question" class="' +
+        '<p id="' +
+        prompt_id +
+        '" class="' +
         plugin_id_name +
         '-text survey-multi-select">' +
         question.prompt +

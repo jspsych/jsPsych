@@ -1,4 +1,4 @@
-import { pressKey, simulateTimeline, startTimeline } from "@jspsych/test-utils";
+import { clickTarget, pressKey, simulateTimeline, startTimeline } from "@jspsych/test-utils";
 import { initJsPsych } from "jspsych";
 
 import videoSliderResponse from ".";
@@ -10,6 +10,32 @@ beforeAll(() => {
 });
 
 describe("video-slider-response", () => {
+  test.each([
+    ["How safe did you feel?", "jspsych-video-slider-response-prompt"],
+    [null, "jspsych-video-slider-response-labels"],
+  ])("names the slider for screen readers (prompt: %s)", async (prompt, name_ids) => {
+    const { displayElement, expectFinished } = await startTimeline([
+      {
+        type: videoSliderResponse,
+        stimulus: ["foo.mp4"],
+        labels: ["not safe", "very safe"],
+        prompt,
+      },
+    ]);
+
+    const slider = displayElement.querySelector("#jspsych-video-slider-response-response");
+    expect(slider.getAttribute("aria-labelledby")).toBe(name_ids);
+    expect(slider.getAttribute("aria-describedby")).toBe(
+      prompt ? "jspsych-video-slider-response-labels" : null
+    );
+    expect(displayElement.querySelector("#" + name_ids).textContent).toBe(
+      prompt ?? "not safevery safe"
+    );
+
+    await clickTarget(displayElement.querySelector("#jspsych-video-slider-response-next"));
+    await expectFinished();
+  });
+
   test("throws error when stimulus is not array #1537", async () => {
     const jsPsych = initJsPsych();
 

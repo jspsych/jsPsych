@@ -112,6 +112,11 @@ class HtmlSliderResponsePlugin implements JsPsychPlugin<Info> {
     // half of the thumb width value from jspsych.css, used to adjust the label positions
     var half_thumb_width = 7.5;
 
+    // The stimulus and the prompt name the slider for screen readers.
+    const name_ids =
+      "jspsych-html-slider-response-stimulus" +
+      (trial.prompt !== null ? " jspsych-html-slider-response-prompt" : "");
+
     var html = '<div id="jspsych-html-slider-response-wrapper" style="margin: 100px 0px;">';
     html += '<div id="jspsych-html-slider-response-stimulus">' + trial.stimulus + "</div>";
     html +=
@@ -131,8 +136,10 @@ class HtmlSliderResponsePlugin implements JsPsychPlugin<Info> {
       trial.max +
       '" step="' +
       trial.step +
-      '" id="jspsych-html-slider-response-response"></input>';
-    html += "<div>";
+      '" id="jspsych-html-slider-response-response" aria-labelledby="' +
+      name_ids +
+      '" aria-describedby="jspsych-html-slider-response-labels"></input>';
+    html += '<div id="jspsych-html-slider-response-labels">';
     for (var j = 0; j < trial.labels.length; j++) {
       var label_width_perc = 100 / (trial.labels.length - 1);
       var percent_of_range = j * (100 / (trial.labels.length - 1));
@@ -157,7 +164,7 @@ class HtmlSliderResponsePlugin implements JsPsychPlugin<Info> {
     html += "</div>";
 
     if (trial.prompt !== null) {
-      html += trial.prompt;
+      html += `<div id="jspsych-html-slider-response-prompt" style="display: contents;">${trial.prompt}</div>`;
     }
 
     // add submit button

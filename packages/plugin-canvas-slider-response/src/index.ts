@@ -108,6 +108,12 @@ class CanvasSliderResponsePlugin implements JsPsychPlugin<Info> {
   constructor(private jsPsych: JsPsych) {}
 
   trial(display_element: HTMLElement, trial: TrialType<Info>) {
+    // The prompt names the slider for screen readers, or the labels if there is no prompt.
+    const slider_name =
+      trial.prompt !== null
+        ? 'aria-labelledby="jspsych-canvas-slider-response-prompt" aria-describedby="jspsych-canvas-slider-response-labels"'
+        : 'aria-labelledby="jspsych-canvas-slider-response-labels"';
+
     var html = '<div id="jspsych-canvas-slider-response-wrapper" style="margin: 100px 0px;">';
     html +=
       '<div id="jspsych-canvas-slider-response-stimulus">' +
@@ -134,8 +140,10 @@ class CanvasSliderResponsePlugin implements JsPsychPlugin<Info> {
       trial.max +
       '" step="' +
       trial.step +
-      '" style="width: 100%;" id="jspsych-canvas-slider-response-response"></input>';
-    html += "<div>";
+      '" style="width: 100%;" id="jspsych-canvas-slider-response-response" ' +
+      slider_name +
+      "></input>";
+    html += '<div id="jspsych-canvas-slider-response-labels">';
     for (var j = 0; j < trial.labels.length; j++) {
       var width = 100 / (trial.labels.length - 1);
       var left_offset = j * (100 / (trial.labels.length - 1)) - width / 2;
@@ -153,7 +161,7 @@ class CanvasSliderResponsePlugin implements JsPsychPlugin<Info> {
     html += "</div>";
 
     if (trial.prompt !== null) {
-      html += trial.prompt;
+      html += `<div id="jspsych-canvas-slider-response-prompt" style="display: contents;">${trial.prompt}</div>`;
     }
 
     // add submit button

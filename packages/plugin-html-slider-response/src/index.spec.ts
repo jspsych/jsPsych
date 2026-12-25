@@ -12,6 +12,33 @@ afterEach(async () => {
 });
 
 describe("html-slider-response", () => {
+  test.each([
+    [
+      "How safe did you feel?",
+      "jspsych-html-slider-response-stimulus jspsych-html-slider-response-prompt",
+    ],
+    [null, "jspsych-html-slider-response-stimulus"],
+  ])("names the slider for screen readers (prompt: %s)", async (prompt, name_ids) => {
+    const { displayElement } = await startTimeline([
+      {
+        type: htmlSliderResponse,
+        stimulus: "Please rate.",
+        labels: ["not safe", "very safe"],
+        prompt,
+      },
+    ]);
+
+    const slider = displayElement.querySelector("#jspsych-html-slider-response-response");
+    expect(slider.getAttribute("aria-labelledby")).toBe(name_ids);
+    expect(slider.getAttribute("aria-describedby")).toBe("jspsych-html-slider-response-labels");
+    expect(displayElement.querySelector("#jspsych-html-slider-response-stimulus").textContent).toBe(
+      "Please rate."
+    );
+    expect(displayElement.querySelector("#jspsych-html-slider-response-prompt")?.textContent).toBe(
+      prompt ?? undefined
+    );
+  });
+
   test("displays html stimulus", async () => {
     const { getHTML } = await startTimeline([
       {
