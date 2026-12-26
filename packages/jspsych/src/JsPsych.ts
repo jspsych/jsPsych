@@ -379,6 +379,9 @@ export class JsPsych {
     // add tabIndex attribute to scope event listeners
     options.display_element.tabIndex = 0;
 
+    // allow focusing the content at the start of a trial, without adding it to the tab order
+    this.displayElement.tabIndex = -1;
+
     // Add CSS classes to container and display elements
     this.displayContainerElement.classList.add("jspsych-display-element");
     this.displayElement.classList.add("jspsych-content");
@@ -414,6 +417,8 @@ export class JsPsych {
 
       // apply the focus to the element containing the experiment.
       this.getDisplayContainerElement().focus();
+      // then to its content, so that screen readers read the new trial
+      this.getDisplayElement().focus({ preventScroll: true });
       // reset the scroll on the DOM target
       this.getDisplayElement().scrollTop = 0;
     },

@@ -18,7 +18,8 @@
   overflow-y: auto;
 }
 
-.jspsych-display-element:focus {
+.jspsych-display-element:focus,
+.jspsych-content:focus {
   outline: none;
 }
 
