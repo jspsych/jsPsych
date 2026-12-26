@@ -194,9 +194,10 @@ class PreloadPlugin implements JsPsychPlugin<Info> {
     audio = audio.concat(trial.audio);
     video = video.concat(trial.video);
 
-    images = this.jsPsych.utils.unique(images.flat());
-    audio = this.jsPsych.utils.unique(audio.flat());
-    video = this.jsPsych.utils.unique(video.flat());
+    // flatten completely, so that the number of files counted here is the number of files that get loaded
+    images = this.jsPsych.utils.unique(images.flat(Infinity));
+    audio = this.jsPsych.utils.unique(audio.flat(Infinity));
+    video = this.jsPsych.utils.unique(video.flat(Infinity));
 
     if (in_safe_mode) {
       // don't preload video if in safe mode (experiment is running via file protocol)
