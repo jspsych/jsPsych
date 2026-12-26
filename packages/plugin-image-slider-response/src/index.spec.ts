@@ -5,6 +5,35 @@ import imageSliderResponse from ".";
 jest.useFakeTimers();
 
 describe("image-slider-response", () => {
+  describe.each([true, false])("with render_on_canvas: %s", (render_on_canvas) => {
+    test.each([
+      ["How safe did you feel?", "jspsych-image-slider-response-prompt"],
+      [null, "jspsych-image-slider-response-labels"],
+    ])("names the slider for screen readers (prompt: %s)", async (prompt, name_ids) => {
+      const { displayElement, expectFinished } = await startTimeline([
+        {
+          type: imageSliderResponse,
+          stimulus: "../media/blue.png",
+          labels: ["not safe", "very safe"],
+          prompt,
+          render_on_canvas,
+        },
+      ]);
+
+      const slider = displayElement.querySelector("#jspsych-image-slider-response-response");
+      expect(slider.getAttribute("aria-labelledby")).toBe(name_ids);
+      expect(slider.getAttribute("aria-describedby")).toBe(
+        prompt ? "jspsych-image-slider-response-labels" : null
+      );
+      expect(displayElement.querySelector("#" + name_ids).textContent).toBe(
+        prompt ?? "not safevery safe"
+      );
+
+      await clickTarget(displayElement.querySelector("#jspsych-image-slider-response-next"));
+      await expectFinished();
+    });
+  });
+
   test("displays image stimulus", async () => {
     const { getHTML, expectFinished, displayElement } = await startTimeline([
       {

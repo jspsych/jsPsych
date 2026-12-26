@@ -8,6 +8,29 @@ const selectInput = (name: string, value: string, displayElement: HTMLElement) =
   displayElement.querySelector(`input[name="${name}"][value="${value}"]`) as HTMLInputElement;
 
 describe("survey-likert plugin", () => {
+  test("connects each answer to its question for screen readers", async () => {
+    const { displayElement, expectFinished } = await startTimeline([
+      {
+        type: surveyLikert,
+        questions: [
+          { prompt: "First question?", labels: ["no", "yes"] },
+          { prompt: "Second question?", labels: ["no", "yes"] },
+        ],
+        randomize_question_order: true,
+      },
+    ]);
+
+    ["First question?", "Second question?"].forEach((prompt, i) => {
+      const element = displayElement.querySelector(`[data-radio-group="Q${i}"]`);
+      expect(element.getAttribute("role")).toBe("radiogroup");
+      const name = displayElement.querySelector("#" + element.getAttribute("aria-labelledby"));
+      expect(name.textContent).toBe(prompt);
+    });
+
+    await clickTarget(displayElement.querySelector("#jspsych-survey-likert-next"));
+    await expectFinished();
+  });
+
   test("data are logged with the right question when randomize order is true", async () => {
     const scale = ["a", "b", "c", "d", "e"];
     const { getData, expectFinished, displayElement } = await startTimeline([

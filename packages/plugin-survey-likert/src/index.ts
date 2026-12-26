@@ -148,7 +148,8 @@ class SurveyLikertPlugin implements JsPsychPlugin<Info> {
     for (var i = 0; i < trial.questions.length; i++) {
       var question = trial.questions[question_order[i]];
       // add question
-      html += '<label class="jspsych-survey-likert-statement">' + question.prompt + "</label>";
+      const statement_id = "jspsych-survey-likert-statement-" + question_order[i];
+      html += `<label id="${statement_id}" class="jspsych-survey-likert-statement">${question.prompt}</label>`;
       // add options
       var width = 100 / question.labels.length;
       var options_string =
@@ -156,10 +157,12 @@ class SurveyLikertPlugin implements JsPsychPlugin<Info> {
         question.name +
         '" data-radio-group="Q' +
         question_order[i] +
+        '" role="radiogroup" aria-labelledby="' +
+        statement_id +
         '">';
       for (var j = 0; j < question.labels.length; j++) {
         options_string +=
-          '<li style="width:' +
+          '<li role="none" style="width:' +
           width +
           '%"><label class="jspsych-survey-likert-opt-label"><input type="radio" name="Q' +
           question_order[i] +

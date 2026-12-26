@@ -203,6 +203,12 @@ class AudioSliderResponsePlugin implements JsPsychPlugin<Info> {
       this.audio.addEventListener("ended", this.enable_slider);
     }
 
+    // The prompt names the slider for screen readers, or the labels if there is no prompt.
+    const slider_name =
+      this.params.prompt !== null
+        ? 'aria-labelledby="jspsych-audio-slider-response-prompt" aria-describedby="jspsych-audio-slider-response-labels"'
+        : 'aria-labelledby="jspsych-audio-slider-response-labels"';
+
     var html = '<div id="jspsych-audio-slider-response-wrapper" style="margin: 100px 0px;">';
     html +=
       '<div class="jspsych-audio-slider-response-container" style="position:relative; margin: 0 auto 3em auto; width:';
@@ -221,11 +227,12 @@ class AudioSliderResponsePlugin implements JsPsychPlugin<Info> {
       this.params.max +
       '" step="' +
       this.params.step +
-      '" id="jspsych-audio-slider-response-response"';
+      '" id="jspsych-audio-slider-response-response" ' +
+      slider_name;
     if (!this.params.response_allowed_while_playing) {
       html += " disabled";
     }
-    html += "></input><div>";
+    html += '></input><div id="jspsych-audio-slider-response-labels">';
     for (var j = 0; j < this.params.labels.length; j++) {
       var label_width_perc = 100 / (this.params.labels.length - 1);
       var percent_of_range = j * (100 / (this.params.labels.length - 1));
@@ -251,7 +258,7 @@ class AudioSliderResponsePlugin implements JsPsychPlugin<Info> {
     html += "</div>";
 
     if (this.params.prompt !== null) {
-      html += this.params.prompt;
+      html += `<div id="jspsych-audio-slider-response-prompt" style="display: contents;">${this.params.prompt}</div>`;
     }
 
     // add submit button

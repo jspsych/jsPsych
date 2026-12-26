@@ -1,4 +1,4 @@
-import { pressKey, simulateTimeline, startTimeline } from "@jspsych/test-utils";
+import { clickTarget, pressKey, simulateTimeline, startTimeline } from "@jspsych/test-utils";
 import { initJsPsych } from "jspsych";
 
 import canvasSliderResponse from ".";
@@ -11,6 +11,34 @@ function drawRect(c) {
 }
 
 jest.useFakeTimers();
+
+describe("canvas-slider-response", () => {
+  test.each([
+    ["How safe did you feel?", "jspsych-canvas-slider-response-prompt"],
+    [null, "jspsych-canvas-slider-response-labels"],
+  ])("names the slider for screen readers (prompt: %s)", async (prompt, name_ids) => {
+    const { displayElement, expectFinished } = await startTimeline([
+      {
+        type: canvasSliderResponse,
+        stimulus: () => {},
+        labels: ["not safe", "very safe"],
+        prompt,
+      },
+    ]);
+
+    const slider = displayElement.querySelector("#jspsych-canvas-slider-response-response");
+    expect(slider.getAttribute("aria-labelledby")).toBe(name_ids);
+    expect(slider.getAttribute("aria-describedby")).toBe(
+      prompt ? "jspsych-canvas-slider-response-labels" : null
+    );
+    expect(displayElement.querySelector("#" + name_ids).textContent).toBe(
+      prompt ?? "not safevery safe"
+    );
+
+    await clickTarget(displayElement.querySelector("#jspsych-canvas-slider-response-next"));
+    await expectFinished();
+  });
+});
 
 describe("canvas-keyboard-response simulation", () => {
   test("data mode works", async () => {

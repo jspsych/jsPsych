@@ -20,6 +20,35 @@ beforeEach(() => {
 });
 
 describe("audio-slider-response", () => {
+  test.each([
+    ["How safe did you feel?", "jspsych-audio-slider-response-prompt"],
+    [null, "jspsych-audio-slider-response-labels"],
+  ])("names the slider for screen readers (prompt: %s)", async (prompt, name_ids) => {
+    const { displayElement, expectFinished } = await startTimeline(
+      [
+        {
+          type: audioSliderResponse,
+          stimulus: "foo.mp3",
+          labels: ["not safe", "very safe"],
+          prompt,
+        },
+      ],
+      initJsPsych({ use_webaudio: false })
+    );
+
+    const slider = displayElement.querySelector("#jspsych-audio-slider-response-response");
+    expect(slider.getAttribute("aria-labelledby")).toBe(name_ids);
+    expect(slider.getAttribute("aria-describedby")).toBe(
+      prompt ? "jspsych-audio-slider-response-labels" : null
+    );
+    expect(displayElement.querySelector("#" + name_ids).textContent).toBe(
+      prompt ?? "not safevery safe"
+    );
+
+    await clickTarget(displayElement.querySelector("#jspsych-audio-slider-response-next"));
+    await expectFinished();
+  });
+
   // this relies on AudioContext, which we haven't mocked yet
   it.skip("works with all defaults", async () => {
     const { expectFinished, expectRunning } = await startTimeline([

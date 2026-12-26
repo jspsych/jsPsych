@@ -4,16 +4,35 @@ import surveyMultiSelect from ".";
 
 jest.useFakeTimers();
 
-const getInputElement = (
-  selectId: number, 
-  value: string,
-  displayElement: HTMLElement
-) =>
+const getInputElement = (selectId: number, value: string, displayElement: HTMLElement) =>
   displayElement.querySelector(
     `#jspsych-survey-multi-select-${selectId} input[value="${value}"]`
   ) as HTMLInputElement;
 
 describe("survey-multi-select plugin", () => {
+  test("connects each answer to its question for screen readers", async () => {
+    const { displayElement, expectFinished } = await startTimeline([
+      {
+        type: surveyMultiSelect,
+        questions: [
+          { prompt: "First question?", options: ["no", "yes"] },
+          { prompt: "Second question?", options: ["no", "yes"] },
+        ],
+        randomize_question_order: true,
+      },
+    ]);
+
+    ["First question?", "Second question?"].forEach((prompt, i) => {
+      const element = displayElement.querySelector(`#jspsych-survey-multi-select-${i}`);
+      expect(element.getAttribute("role")).toBe("group");
+      const name = displayElement.querySelector("#" + element.getAttribute("aria-labelledby"));
+      expect(name.textContent).toBe(prompt);
+    });
+
+    await clickTarget(displayElement.querySelector("#jspsych-survey-multi-select-next"));
+    await expectFinished();
+  });
+
   test("quoted values for options work", async () => {
     const { displayElement, expectFinished } = await startTimeline([
       {

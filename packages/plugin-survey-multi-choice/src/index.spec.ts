@@ -20,6 +20,29 @@ const getInputElementByIndex = (
   ) as HTMLInputElement;
 
 describe("survey-multi-choice plugin", () => {
+  test("connects each answer to its question for screen readers", async () => {
+    const { displayElement, expectFinished } = await startTimeline([
+      {
+        type: surveyMultiChoice,
+        questions: [
+          { prompt: "First question?", options: ["no", "yes"] },
+          { prompt: "Second question?", options: ["no", "yes"] },
+        ],
+        randomize_question_order: true,
+      },
+    ]);
+
+    ["First question?", "Second question?"].forEach((prompt, i) => {
+      const element = displayElement.querySelector(`#jspsych-survey-multi-choice-${i}`);
+      expect(element.getAttribute("role")).toBe("radiogroup");
+      const name = displayElement.querySelector("#" + element.getAttribute("aria-labelledby"));
+      expect(name.textContent).toBe(prompt);
+    });
+
+    await clickTarget(displayElement.querySelector("#jspsych-survey-multi-choice-next"));
+    await expectFinished();
+  });
+
   test("properly ends when has sibling form", async () => {
     const container = document.createElement("div");
     const outerForm = document.createElement("form");

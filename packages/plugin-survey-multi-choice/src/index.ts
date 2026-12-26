@@ -168,12 +168,13 @@ class SurveyMultiChoicePlugin implements JsPsychPlugin<Info> {
         question_classes.push(`${plugin_id_name}-horizontal`);
       }
 
+      const prompt_id = `${plugin_id_name}-prompt-${question_id}`;
       html += `<div id="${plugin_id_name}-${question_id}" class="${question_classes.join(
         " "
-      )}" data-name="${question.name}">`;
+      )}" data-name="${question.name}" role="radiogroup" aria-labelledby="${prompt_id}">`;
 
       // add question text
-      html += `<p class="${plugin_id_name}-text survey-multi-choice">${question.prompt}`;
+      html += `<p id="${prompt_id}" class="${plugin_id_name}-text survey-multi-choice">${question.prompt}`;
       if (question.required) {
         html += "<span class='required'>*</span>";
       }
