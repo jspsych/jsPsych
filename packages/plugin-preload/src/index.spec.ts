@@ -406,6 +406,33 @@ describe("preload plugin", () => {
       expect(spy).toHaveBeenCalledTimes(1);
       expect(spy.mock.calls[0][0]).toEqual(["img/foo.png"]);
     });
+
+    test.each([
+      ["nested once", [["img/foo.png", "img/bar.png"], ["img/baz.png"]]],
+      ["nested twice", [[["img/foo.png", "img/bar.png"]], ["img/baz.png"]]],
+    ])(
+      "trial ends only after all files have loaded when the images array is %s (#2727)",
+      async (_description, images) => {
+        const finishTrialSpy = jest.spyOn(jsPsych, "finishTrial");
+
+        await startTimeline([{ type: preloadPlugin, images: images as any }], jsPsych);
+
+        const requests: HTMLImageElement[] = [...(pluginAPI as any).preload_requests];
+        expect(requests.map((img) => img.getAttribute("src"))).toEqual([
+          "img/foo.png",
+          "img/bar.png",
+          "img/baz.png",
+        ]);
+
+        requests[0].onload(new Event("load"));
+        requests[1].onload(new Event("load"));
+        expect(finishTrialSpy).not.toHaveBeenCalled();
+
+        requests[2].onload(new Event("load"));
+        expect(finishTrialSpy).toHaveBeenCalledTimes(1);
+        expect(finishTrialSpy.mock.calls[0][0]).toMatchObject({ success: true });
+      }
+    );
   });
 
   describe("continue_after_error and error messages", () => {

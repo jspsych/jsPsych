@@ -18,6 +18,7 @@ The following people have contributed to the development of jsPsych by writing c
 * Guy Davidson - https://github.com/guydav
 * Kristin Diep - https://github.com/kristiyip
 * Ari Dyckovsky - https://github.com/aridyckovsky
+* Noel Fernandes - https://github.com/noel1155
 * Etienne Gaudrain - https://github.com/egaudrain
 * Jon Gauthier - https://github.com/hans
 * Robert Gibboni - https://github.com/r-b-g-b
