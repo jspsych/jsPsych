@@ -90,7 +90,7 @@ class ResizePlugin implements JsPsychPlugin<Info> {
       start_div_width +
       'px; margin: 7px auto; background-color: lightsteelblue; position: relative;">';
     html +=
-      '<div id="jspsych-resize-handle" style="cursor: nwse-resize; background-color: steelblue; width: 10px; height: 10px; border: 2px solid lightsteelblue; position: absolute; bottom: 0; right: 0;"></div>';
+      '<div id="jspsych-resize-handle" style="cursor: nwse-resize; touch-action: none; background-color: steelblue; width: 10px; height: 10px; border: 2px solid lightsteelblue; position: absolute; bottom: 0; right: 0;"></div>';
     html += "</div>";
     if (trial.prompt !== null) {
       html += trial.prompt;
@@ -102,12 +102,6 @@ class ResizePlugin implements JsPsychPlugin<Info> {
 
     // function to end trial
     const end_trial = () => {
-      // clear document event listeners
-      document.removeEventListener("mousemove", resizeevent);
-      document.removeEventListener("mouseup", mouseupevent);
-
-      // finishes trial
-
       var trial_data = {
         final_height_px: final_height_px,
         final_width_px: final_width_px,
@@ -123,35 +117,37 @@ class ResizePlugin implements JsPsychPlugin<Info> {
       end_trial();
     });
 
-    var dragging = false;
-    var origin_x, origin_y;
-    var cx, cy;
+    const handle = display_element.querySelector<HTMLElement>("#jspsych-resize-handle");
+    const scale_div = display_element.querySelector<HTMLElement>("#jspsych-resize-div");
+    let activePointer: number | null = null;
+    let origin_x: number, origin_y: number, cx: number, cy: number;
 
-    var mousedownevent = (e) => {
+    handle.addEventListener("pointerdown", (e) => {
+      if (activePointer !== null || !e.isPrimary || e.button !== 0) {
+        return;
+      }
       e.preventDefault();
-      dragging = true;
-      origin_x = e.pageX;
-      origin_y = e.pageY;
+      handle.setPointerCapture(e.pointerId);
+      activePointer = e.pointerId;
+      origin_x = e.clientX;
+      origin_y = e.clientY;
       cx = parseInt(scale_div.style.width);
       cy = parseInt(scale_div.style.height);
+    });
+
+    const endDrag = (e: PointerEvent) => {
+      if (e.pointerId === activePointer) {
+        activePointer = null;
+      }
     };
+    handle.addEventListener("pointerup", endDrag);
+    handle.addEventListener("pointercancel", endDrag);
+    handle.addEventListener("lostpointercapture", endDrag);
 
-    display_element
-      .querySelector("#jspsych-resize-handle")
-      .addEventListener("mousedown", mousedownevent);
-
-    var mouseupevent = (e) => {
-      dragging = false;
-    };
-
-    document.addEventListener("mouseup", mouseupevent);
-
-    var scale_div: HTMLDivElement = display_element.querySelector("#jspsych-resize-div");
-
-    var resizeevent = (e) => {
-      if (dragging) {
-        var dx = e.pageX - origin_x;
-        var dy = e.pageY - origin_y;
+    handle.addEventListener("pointermove", (e) => {
+      if (e.pointerId === activePointer) {
+        var dx = e.clientX - origin_x;
+        var dy = e.clientY - origin_y;
 
         if (Math.abs(dx) >= Math.abs(dy)) {
           scale_div.style.width = Math.round(Math.max(20, cx + dx * 2)) + "px";
@@ -161,9 +157,7 @@ class ResizePlugin implements JsPsychPlugin<Info> {
           scale_div.style.width = Math.round(aspect_ratio * Math.max(20, cy + dy * 2)) + "px";
         }
       }
-    };
-
-    document.addEventListener("mousemove", resizeevent);
+    });
 
     // scales the stimulus
     var scale_factor;

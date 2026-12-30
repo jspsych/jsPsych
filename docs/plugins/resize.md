@@ -4,6 +4,8 @@ Current version: 2.1.0. [See version history](https://github.com/jspsych/jsPsych
 
 This plugin displays a resizable div container that allows the user to drag until the container is the same size as the item being measured. Once the user measures the item as close as possible, clicking the button sets a scaling factor for the div containing jsPsych content. This causes the stimuli that follow to have a known size, independent of monitor resolution.
 
+Drag the lower-right handle with a mouse, a finger, or a pen to resize the box.
+
 ## Parameters
 
 In addition to the [parameters available in all plugins](../overview/plugins.md#parameters-available-in-all-plugins), this plugin accepts the following parameters. Parameters with a default value of *undefined* must be specified. Other parameters can be left unspecified if the default value is acceptable.
