@@ -70,6 +70,38 @@ var trial = {
 }
 ```
 
+### Saving timeline variables as separate CSV columns
+
+Suppose you have two audio files. In one, the tones are mixed before playback. In the other, each ear receives a different tone. You want to save the filename, your lab's condition code, and a shared identifier for the stimulus type together, even when you randomize the trial order.
+
+Use [timeline variables](timeline.md#timeline-variables) directly in the trial's `data` object. The [audio-keyboard-response plugin](../plugins/audio-keyboard-response.md) already saves the filename as `stimulus`.
+
+```js
+var sounds = [
+  { file: 'tone01.wav', code: 'mix', uri: 'https://w3id.org/sstim/vocab#mechanismMonauralBeat' },
+  { file: 'tone02.wav', code: 'split', uri: 'https://w3id.org/sstim/vocab#mechanismBinauralBeat' }
+];
+
+var audioBlock = {
+  timeline: [{
+    type: jsPsychAudioKeyboardResponse,
+    stimulus: jsPsych.timelineVariable('file'),
+    choices: 'NO_KEYS',
+    trial_ends_after_audio: true,
+    data: {
+      condition: jsPsych.timelineVariable('code'),
+      mechanism_uri: jsPsych.timelineVariable('uri')
+    }
+  }],
+  timeline_variables: sounds,
+  randomize_order: true
+};
+```
+
+With `audioBlock` in your timeline, the row for `tone02.wav` will contain `split` in the `condition` column and the SSTIM identifier ending in `#mechanismBinauralBeat` in `mechanism_uri`. For [manual preloading](media-preloading.md#manual-preloading), pass `sounds.map(sound => sound.file)` to the preload plugin's `audio` parameter.
+
+If you use `save_timeline_variables: ['code', 'uri']` instead of setting `data`, jsPsych stores both values in a single `timeline_variables` object. In a CSV export, that object occupies one cell as JSON.
+
 ### Skipping data collection for a particular trial
 
 Sometimes you may want to skip data collection for a particular trial. This can be done by setting the `record_data` parameter to `false`. This is useful if you want your data output to only contain the trials that collect relevant responses from the participant. For example, you might want to skip data collection for trials that just present a fixation cross for a fixed period of time.
